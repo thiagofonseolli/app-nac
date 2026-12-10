@@ -10,7 +10,7 @@ NAC.adminEmail = 'admin@nac.app';
 NAC.views.admin = {
   aba: 'turmas',
   editando: null,      // { tipo, id|null } do formulário aberto
-  dados: { instrutores: [], turmas: [], alunos: [], equipe: [] },
+  dados: { instrutores: [], turmas: [], alunos: [], agenda: [], equipe: [] },
 
   /* Campos de cada cadastro. "opcoes" devolve [{valor, texto}] para selects. */
   cadastros: {
@@ -58,6 +58,21 @@ NAC.views.admin = {
       resumo(i, d) {
         const turmas = d.turmas.filter(t => t.instrutor_id === i.id).map(t => t.nome);
         return [i.telefone, i.email, turmas.join(', ') || 'Sem turma'];
+      }
+    },
+    agenda: {
+      titulo: 'Agenda', singular: 'compromisso', tabela: 'agenda',
+      aviso: 'Os compromissos aparecem para todos no calendário "Agenda NAC" da página inicial.',
+      campos: [
+        { nome: 'titulo', label: 'Compromisso', obrigatorio: true, dica: 'Ex.: Festival de Dança' },
+        { nome: 'data', label: 'Data', tipo: 'date', obrigatorio: true },
+        { nome: 'horario', label: 'Horário', dica: 'Ex.: 14h00 às 16h00' },
+        { nome: 'local', label: 'Local' },
+        { nome: 'descricao', label: 'Descrição', tipo: 'textarea' }
+      ],
+      resumo(c) {
+        const [a, m, d] = String(c.data).split('-');
+        return [d ? `${d}/${m}/${a}` : c.data, c.horario, c.local];
       }
     },
     equipe: {
@@ -150,17 +165,18 @@ NAC.views.admin = {
   /* ---------- Dados ---------- */
   async carregar() {
     const db = NAC.db;
-    const [i, t, a, q] = await Promise.all([
+    const [i, t, a, q, , ag] = await Promise.all([
       db.from('instrutores').select('*').order('nome'),
       db.from('turmas').select('*').order('nome'),
       db.from('alunos').select('*, matriculas(turma_id)').order('nome'),
       db.from('equipe').select('*').order('ordem').order('nome'),
-      db.from('textos').select('chave, valor')
+      db.from('textos').select('chave, valor'),
+      db.from('agenda').select('*').order('data')
     ]).then(r => { this.textos = Object.fromEntries((r[4].data || []).map(x => [x.chave, x.valor])); return r; });
-    const erro = i.error || t.error || a.error || q.error;
+    const erro = i.error || t.error || a.error || q.error || ag.error;
     this.erroCarga = erro ? 'Não foi possível carregar os dados: ' + erro.message : '';
     const norm = (lista) => (lista || []).map(x => ({ ...x, area: NAC.normArea(x.area) }));
-    this.dados = { instrutores: norm(i.data), turmas: norm(t.data), alunos: a.data || [], equipe: q.data || [] };
+    this.dados = { instrutores: norm(i.data), turmas: norm(t.data), alunos: a.data || [], agenda: ag.data || [], equipe: q.data || [] };
   },
 
   /* ---------- Painel ---------- */
@@ -219,7 +235,7 @@ NAC.views.admin = {
           ${area}
           ${cad.tabela === 'turmas'
             ? `<a class="adm-item-link" href="#/admin/turma/${e(item.id)}"><strong>${e(item.nome)}</strong> <span aria-hidden="true">›</span></a>`
-            : `<strong>${e(item.nome)}</strong>`}
+            : `<strong>${e(item.nome ?? item.titulo)}</strong>`}
           ${item.codigo ? `<span class="codigo-linha">Código da família: <button type="button" class="codigo" data-copiar="${e(item.codigo)}" title="Copiar código">${e(item.codigo)}</button></span>` : ''}
           <span>${linhas.map(e).join(' · ')}</span>
         </div>
@@ -282,7 +298,7 @@ NAC.views.admin = {
     el.querySelector('#sair').addEventListener('click', async () => {
       await NAC.db.auth.signOut();
       this.editando = null;
-      this.dados = { instrutores: [], turmas: [], alunos: [], equipe: [] };
+      this.dados = { instrutores: [], turmas: [], alunos: [], agenda: [], equipe: [] };
       this.renderLogin();
     });
     el.querySelectorAll('[data-aba]').forEach(b => b.addEventListener('click', () => {
