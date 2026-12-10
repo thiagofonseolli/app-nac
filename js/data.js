@@ -31,7 +31,12 @@ NAC.carregarEquipe = async function () {
   return NAC.equipe;
 };
 
-/* Textos editáveis no painel (ex.: equipe_intro = texto sobre o NAC) */
+/* Texto padrão "O que é o NAC" (ao lado da logo). Pode ser trocado no painel (chave nac_sobre).
+   Base: guias e editais dos colégios maristas sobre o NAC e a página "Nosso Colégio"
+   do Marista São José (Montes Claros). */
+NAC.sobrePadrao = 'O NAC, Núcleo de Atividades Complementares do Colégio Marista São José, oferece escolinhas esportivas e cursos livres de arte e cultura. As atividades estimulam a sensibilidade, o desenvolvimento integral e hábitos de vida saudável, e criam espaços de convivência entre os estudantes, com o espírito de família marista.';
+
+/* Textos editáveis no painel (nac_sobre = ao lado da logo, equipe_intro = topo de Nossa Equipe) */
 NAC.textos = {};
 NAC.carregarTextos = async function () {
   if (!NAC.db) return NAC.textos;
