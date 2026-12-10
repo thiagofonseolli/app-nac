@@ -69,3 +69,5 @@ Envio e consulta só pelas funções `enviar_mensagem_familia` e `mensagens_da_f
 código do aluno (`supabase/17-mensagens-familia.sql`); até 10 mensagens por aluno por dia.
 O instrutor responde na própria aba; a resposta aparece para a família junto da mensagem
 (`supabase/18-resposta-instrutor.sql`).
+A família também envia "Mensagem à coordenação" (`enviar_mensagem_coordenacao`); essas chegam
+na aba "Mensagens" do painel do administrador, que responde (`supabase/19-mensagem-coordenacao.sql`).
