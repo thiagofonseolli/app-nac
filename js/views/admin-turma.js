@@ -66,8 +66,10 @@ NAC.views.adminTurma = {
         <ul class="grade-aulas">
           ${this.aulas.map((a, i) => `
             <li class="aula">
-              <span class="aula-num">Aula ${i + 1}</span>
-              <span class="aula-data">${e(this.dataBR(a.data))}</span>
+              <a class="aula-link" href="#/admin/turma/${e(this.turmaId)}/aula/${e(a.id)}">
+                <span class="aula-num">Aula ${i + 1}</span>
+                <span class="aula-data">${e(this.dataBR(a.data))}</span>
+              </a>
               <button type="button" class="link perigo aula-excluir" data-excluir="${e(a.id)}" aria-label="Excluir aula ${i + 1}">Excluir</button>
             </li>`).join('')}
         </ul>`
@@ -79,10 +81,9 @@ NAC.views.adminTurma = {
       const data = this.el.querySelector('#data-aula').value;
       if (!data) return;
       const botao = ev.target.querySelector('button'); botao.disabled = true; botao.textContent = 'Lançando…';
-      const { error } = await NAC.db.from('aulas').insert({ turma_id: this.turmaId, data });
-      await this.carregar();
-      if (error) this.desenhar('', 'Não foi possível lançar a aula: ' + error.message);
-      else this.desenhar('Aula lançada.');
+      const { data: nova, error } = await NAC.db.from('aulas').insert({ turma_id: this.turmaId, data }).select('id').single();
+      if (error) { await this.carregar(); this.desenhar('', 'Não foi possível lançar a aula: ' + error.message); return; }
+      location.hash = `#/admin/turma/${this.turmaId}/aula/${nova.id}`;   // abre o registro da aula
     });
 
     // Excluir pede confirmação no próprio botão (2º clique confirma)
