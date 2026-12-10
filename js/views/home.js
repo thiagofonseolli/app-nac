@@ -7,47 +7,71 @@ NAC.views.home = {
   filtro: '',
 
   async render(el) {
-    const e = NAC.esc;
     el.innerHTML = '<section class="saudacao"><p class="data">Carregando turmas…</p></section>';
     await Promise.all([NAC.carregarTurmas(), NAC.carregarEquipe(), NAC.carregarTextos(), NAC.carregarAgenda()]);
+    this.montar(el);
+  },
+
+  /* Monta a página com a configuração da Aparência do app (ordem, tamanhos e textos).
+     O painel chama de novo a cada ajuste, para atualizar a prévia sem recarregar. */
+  montar(el) {
+    const e = NAC.esc, ap = NAC.aparencia, cfg = ap.atual();
+    const t = (id) => e(ap.texto(cfg, id));
     document.body.classList.add('pagina-inicial');
-    if (!NAC.aparencia.ehPrevia) NAC.aparencia.aplicar(NAC.aparencia.ler());
+    document.body.classList.toggle('previa', ap.ehPrevia);
 
-    el.innerHTML = `
-      <div class="inicio-topo">
-      <section class="saudacao inicio-texto">
-        <p class="data">${e(NAC.hoje())}</p>
-        <p class="sobre-nac">${e(NAC.textos.nac_sobre || NAC.sobrePadrao)}</p>
-        <h1>Nossas turmas</h1>
-        <p>Esporte, arte e cultura: veja os dias, horários e locais de cada turma.</p>
-      </section>
-      ${NAC.turmas.length ? `
-        <nav class="adm-abas inicio-filtros" id="filtros" aria-label="Filtrar por área">
-          <button type="button" data-area="" aria-pressed="${!this.filtro}">Todas</button>
-          ${Object.entries(NAC.areas).map(([id, a]) => `
-            <button type="button" data-area="${e(id)}" aria-pressed="${this.filtro === id}">${e(a.nome)}</button>`).join('')}
-        </nav>
-        <div class="grade-turmas inicio-grade" id="grade"></div>`
-      : `<section class="vazio inicio-grade">
-          <p>${NAC.turmasErro ? 'Não foi possível carregar as turmas agora. Tente recarregar a página.' : 'Nenhuma turma cadastrada ainda.'}</p>
-        </section>`}
+    const blocos = {
+      apresentacao: `
+        <section class="saudacao bloco-apresentacao">
+          <p class="data" data-el="data">${e(NAC.hoje())}</p>
+          <p class="sobre-nac" data-el="sobre">${t('sobre')}</p>
+        </section>`,
+      turmas: `
+        <div class="bloco-turmas">
+          <section class="saudacao">
+            <h1 data-el="turmas_titulo">${t('turmas_titulo')}</h1>
+            <p data-el="turmas_sub">${t('turmas_sub')}</p>
+          </section>
+          ${NAC.turmas.length ? `
+            <nav class="adm-abas" id="filtros" data-el="filtros" aria-label="Filtrar por área">
+              <button type="button" data-area="" aria-pressed="${!this.filtro}">Todas</button>
+              ${Object.entries(NAC.areas).map(([id, a]) => `
+                <button type="button" data-area="${e(id)}" aria-pressed="${this.filtro === id}">${e(a.nome)}</button>`).join('')}
+            </nav>
+            <div class="grade-turmas" id="grade" data-el="grade"></div>`
+          : `<section class="vazio">
+              <p>${NAC.turmasErro ? 'Não foi possível carregar as turmas agora. Tente recarregar a página.' : 'Nenhuma turma cadastrada ainda.'}</p>
+            </section>`}
+        </div>`,
+      agenda: `
+        <aside class="bloco-agenda" aria-labelledby="titulo-agenda">
+          <section class="saudacao agenda-titulo">
+            <h2 id="titulo-agenda" data-el="agenda_titulo">${t('agenda_titulo')}</h2>
+            <p data-el="agenda_sub">${t('agenda_sub')}</p>
+          </section>
+          <section class="calendario" id="calendario" data-el="calendario" aria-label="Calendário da Agenda NAC"></section>
+        </aside>`,
+      equipe: `
+        <div class="bloco-equipe">
+          <section class="saudacao">
+            <h2 data-el="equipe_titulo">${t('equipe_titulo')}</h2>
+            <p class="texto-livre" data-el="equipe_intro">${t('equipe_intro')}</p>
+          </section>
+          ${NAC.equipe.length ? `<div class="grade-equipe" data-el="equipe_cartoes">${NAC.equipe.map(m => this.htmlMembro(m)).join('')}</div>`
+            : '<section class="vazio" data-el="equipe_cartoes"><p>Em breve, a apresentação da nossa equipe.</p></section>'}
+        </div>`
+    };
 
-      <aside class="inicio-agenda" aria-labelledby="titulo-agenda">
-        <section class="saudacao agenda-titulo">
-          <h2 id="titulo-agenda">Agenda NAC</h2>
-          <p>Toque numa data destacada para ver o compromisso.</p>
-        </section>
-        <section class="calendario" id="calendario" aria-label="Calendário da Agenda NAC"></section>
-      </aside>
-      </div>
+    /* Agenda lateral: vem primeiro e flutua no canto superior direito. No celular
+       (css), volta para o fluxo logo depois das turmas, pela propriedade order. */
+    const lateral = cfg.agendaLateral;
+    const ordem = lateral ? ['agenda', ...cfg.ordem.filter(b => b !== 'agenda')] : cfg.ordem;
+    const posTurmas = cfg.ordem.filter(b => b !== 'agenda' || !lateral).indexOf('turmas');
+    el.innerHTML = `<div class="inicio${lateral ? ' agenda-lateral' : ''}">${ordem.map(b => {
+      const pos = b === 'agenda' && lateral ? posTurmas * 2 + 1 : cfg.ordem.filter(x => x !== 'agenda' || !lateral).indexOf(b) * 2;
+      return blocos[b].replace(/^(\s*<\w+ class="[^"]*")/, `$1 style="order:${pos}" data-bloco="${b}"`);
+    }).join('')}</div>`;
 
-      <section class="saudacao equipe-titulo">
-        <h2>Nossa Equipe</h2>
-        <p class="texto-livre">${e(NAC.textos.equipe_intro || 'Conheça as pessoas que fazem o NAC acontecer.')}</p>
-      </section>
-      ${NAC.equipe.length ? `<div class="grade-equipe">${NAC.equipe.map(m => this.htmlMembro(m)).join('')}</div>`
-        : '<section class="vazio"><p>Em breve, a apresentação da nossa equipe.</p></section>'}
-    `;
     el.querySelectorAll('[data-area]').forEach(b => b.addEventListener('click', () => {
       this.filtro = b.dataset.area;
       el.querySelectorAll('[data-area]').forEach(x => x.setAttribute('aria-pressed', x === b));
@@ -56,6 +80,7 @@ NAC.views.home = {
     this.renderGrade(el.querySelector('#grade'));
     this.renderCalendario(el.querySelector('#calendario'));
     el.querySelectorAll('[data-membro]').forEach(b => b.addEventListener('click', () => this.abrirMembro(b.dataset.membro)));
+    ap.aplicar(cfg);
   },
 
   iniciais(nome) {

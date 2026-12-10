@@ -17,6 +17,7 @@
 
   function rotear() {
     document.body.classList.remove('pagina-inicial');   // a home liga de novo (Aparência do app)
+    NAC.aparencia.limpar();
     const partes = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
     if (partes[0] === 'admin') {
       NAC.views.admin.render(el, { turmaId: partes[1] === 'turma' ? partes[2] : null, aulaId: partes[3] === 'aula' ? partes[4] : null });

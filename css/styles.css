@@ -357,42 +357,56 @@ button.cal-dia.hoje { box-shadow: inset 0 0 0 3px var(--marinho); }
 .compromisso { align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .compromisso + .compromisso { border-top: 2px solid var(--borda); padding-top: 14px; margin-top: 8px; }
 
-/* Aparência do app: zoom por grupo, só na página inicial (js/aparencia.js) */
-body.pagina-inicial .logo-blob       { zoom: var(--z-logo, 1); }
-body.pagina-inicial main .saudacao   { zoom: var(--z-textos, 1); }
-body.pagina-inicial #filtros,
-body.pagina-inicial #grade           { zoom: var(--z-turmas, 1); }
-body.pagina-inicial .calendario      { zoom: var(--z-agenda, 1); }
-body.pagina-inicial .grade-equipe    { zoom: var(--z-equipe, 1); }
+/* Página inicial: blocos na ordem da Aparência do app; agenda pode ficar no canto superior direito */
+.inicio { display: flex; flex-direction: column; gap: 28px; }
+.inicio > * { min-width: 0; }
+.bloco-turmas, .bloco-equipe, .bloco-agenda { display: flex; flex-direction: column; gap: 20px; }
+.bloco-equipe { margin-top: 12px; }
+.bloco-agenda { gap: 10px; }
+.agenda-titulo h2 { margin: 0; font-size: 24px; font-weight: 900; }
+.agenda-titulo p { margin: 0; font-size: 14px; color: var(--texto-suave); }
+.bloco-agenda .calendario { max-width: 560px; }
+@media (min-width: 821px) {
+  .inicio.agenda-lateral { display: block; }
+  .inicio.agenda-lateral > * + * { margin-top: 28px; }
+  .inicio.agenda-lateral > .bloco-agenda + * { margin-top: 0; }
+  .agenda-lateral .bloco-turmas, .agenda-lateral .bloco-equipe { display: block; }
+  .agenda-lateral .bloco-turmas > * + *, .agenda-lateral .bloco-equipe > * + * { margin-top: 20px; }
+  .inicio.agenda-lateral > .bloco-agenda { float: right; width: 380px; margin: 0 0 24px 40px; }
+  .agenda-lateral .bloco-agenda .calendario { max-width: none; padding: 14px; gap: 8px; }
+  .agenda-lateral .cal-dia { aspect-ratio: auto; height: 36px; font-size: 14px; border-radius: 10px; }
+  .agenda-lateral .cal-nav { width: 38px; height: 38px; font-size: 20px; }
+  .agenda-lateral .cal-mes { font-size: 17px; }
+  .agenda-lateral .grade-turmas, .agenda-lateral .grade-equipe, .agenda-lateral .vazio { clear: right; }
+  .agenda-lateral .grade-turmas { margin-top: 8px; }
+  .inicio.agenda-lateral::after { content: ""; display: block; clear: both; }
+}
 
-.aparencia-grade { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(0, 1.4fr); gap: 24px; align-items: start; }
-.aparencia-controles { display: flex; flex-direction: column; gap: 18px; }
+/* Painel: Aparência do app */
+.aparencia-colunas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.aparencia-caixa { border: 2px solid var(--borda); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.aparencia-caixa h3 { margin: 0; font-size: 18px; }
+.ap-ordem { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ap-ordem li { display: flex; align-items: center; gap: 10px; border: 2px solid var(--borda); border-radius: 14px; padding: 8px 10px; background: #fff; cursor: grab; font-weight: 800; user-select: none; }
+.ap-ordem li.arrastando { opacity: .45; }
+.ap-ordem li.alvo { border-color: var(--azul); box-shadow: 0 0 0 2px var(--azul) inset; }
+.ap-ordem .alca { font-size: 20px; color: var(--texto-suave); line-height: 1; }
+.ap-ordem .nome-bloco { flex: 1; }
+.ap-ordem .nota { font-size: 12px; font-weight: 700; color: var(--texto-suave); }
+.ap-ordem .seta { width: 36px; height: 36px; border-radius: 10px; border: 2px solid var(--borda); background: #fff; color: var(--marinho); font-weight: 900; cursor: pointer; }
+.ap-ordem .seta:disabled { opacity: .35; cursor: default; }
+.aparencia-caixa select, .aparencia-caixa textarea, .aparencia-caixa input[type=text] { font: inherit; font-size: 16px; padding: 10px 12px; border: 2px solid var(--borda); border-radius: 12px; width: 100%; box-sizing: border-box; }
 .aparencia-item { display: flex; flex-direction: column; gap: 6px; }
 .aparencia-item label { display: flex; justify-content: space-between; font-weight: 800; }
 .aparencia-item output { color: var(--azul); font-weight: 900; }
 .aparencia-item input[type=range] { width: 100%; accent-color: var(--azul); height: 28px; }
 .aparencia-previa { display: flex; flex-direction: column; gap: 6px; }
-.aparencia-previa iframe { width: 100%; height: 620px; border: 2px solid var(--borda); border-radius: 16px; background: #fff; }
+.aparencia-previa iframe { width: 100%; height: 900px; border: 2px solid var(--borda); border-radius: 16px; background: #fff; }
+/* Dentro da prévia: elementos clicáveis para editar */
+body.previa [data-el] { cursor: pointer; outline-offset: 3px; }
+body.previa [data-el]:hover { outline: 2px dashed var(--azul); }
+body.previa [data-el].el-selecionado { outline: 3px solid var(--amarelo); }
 @media (max-width: 820px) {
-  .aparencia-grade { grid-template-columns: 1fr; }
-  .aparencia-previa iframe { height: 480px; }
-}
-
-/* Página inicial: Agenda NAC no canto superior direito, ao lado do texto e dos filtros */
-.inicio-topo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
-  grid-template-areas: "texto agenda" "filtros agenda" "grade grade"; column-gap: 40px; row-gap: 20px; align-items: start; }
-.inicio-texto { grid-area: texto; }
-.inicio-filtros { grid-area: filtros; align-self: end; }
-.inicio-grade { grid-area: grade; margin-top: 8px; }
-.inicio-agenda { grid-area: agenda; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.agenda-titulo h2 { margin: 0; font-size: 24px; font-weight: 900; }
-.agenda-titulo p { margin: 0; font-size: 14px; color: var(--texto-suave); }
-.inicio-agenda .calendario { max-width: none; padding: 14px; gap: 8px; }
-.inicio-agenda .cal-dia { aspect-ratio: auto; height: 36px; font-size: 14px; border-radius: 10px; }
-.inicio-agenda .cal-nav { width: 38px; height: 38px; font-size: 20px; }
-.inicio-agenda .cal-mes { font-size: 17px; }
-@media (max-width: 820px) {
-  .inicio-topo { grid-template-columns: minmax(0, 1fr); grid-template-areas: "texto" "filtros" "grade" "agenda"; row-gap: 20px; }
-  .inicio-agenda { margin-top: 20px; }
-  .inicio-agenda .cal-dia { height: auto; aspect-ratio: 1; }
+  .aparencia-colunas { grid-template-columns: 1fr; }
+  .aparencia-previa iframe { height: 640px; }
 }
