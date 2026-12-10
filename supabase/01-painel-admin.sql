@@ -25,7 +25,7 @@ create policy "admin lê a própria linha" on public.admins
 create table if not exists public.instrutores (
   id uuid primary key default gen_random_uuid(),
   nome text not null,
-  area text not null check (area in ('esporte', 'arte', 'cultura')),
+  area text not null check (area in ('esporte', 'arte_cultura')),
   telefone text,
   email text,
   ativo boolean not null default true,
@@ -36,7 +36,7 @@ create table if not exists public.instrutores (
 create table if not exists public.turmas (
   id uuid primary key default gen_random_uuid(),
   nome text not null,
-  area text not null check (area in ('esporte', 'arte', 'cultura')),
+  area text not null check (area in ('esporte', 'arte_cultura')),
   dias text,
   hora text,
   local text,

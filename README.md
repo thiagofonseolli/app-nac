@@ -30,5 +30,6 @@ Configuração (uma vez):
 1. Supabase → Authentication → Users → Add user → Create new user: e-mail `admin@nac.app`, a senha escolhida, marque "Auto Confirm User".
 2. Supabase → SQL Editor → cole e rode `supabase/01-painel-admin.sql`.
 3. Para a página inicial pública, rode também `supabase/02-pagina-publica.sql` (libera para visitantes só nome, área, dias, horário e local das turmas).
+4. Rode `supabase/03-arte-e-cultura.sql` (une as áreas Arte e Cultura). Em banco novo não precisa: o 01 já cria assim.
 
 Trocar a senha: Authentication → Users → admin@nac.app → Reset/Update password.

@@ -136,7 +136,8 @@ NAC.views.admin = {
     ]);
     const erro = i.error || t.error || a.error;
     this.erroCarga = erro ? 'Não foi possível carregar os dados: ' + erro.message : '';
-    this.dados = { instrutores: i.data || [], turmas: t.data || [], alunos: a.data || [] };
+    const norm = (lista) => (lista || []).map(x => ({ ...x, area: NAC.normArea(x.area) }));
+    this.dados = { instrutores: norm(i.data), turmas: norm(t.data), alunos: a.data || [] };
   },
 
   /* ---------- Painel ---------- */
@@ -177,7 +178,7 @@ NAC.views.admin = {
 
   htmlItem(cad, item) {
     const e = NAC.esc;
-    const area = item.area ? `<span class="chip area-${e(item.area)}">${e(NAC.areas[item.area].nome)}</span>` : '';
+    const area = item.area ? `<span class="chip area-${e(item.area)}">${e((NAC.areas[item.area] || {}).nome || item.area)}</span>` : '';
     const linhas = cad.resumo(item, this.dados).filter(Boolean);
     return `
       <li class="adm-item">
