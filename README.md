@@ -52,3 +52,11 @@ dessas turmas. As regras ficam no banco (`supabase/14-area-instrutor.sql`).
 sem diferenciar maiúsculas) e vê só a presença e as avaliações das aulas daquele aluno.
 A única porta é a função `dados_da_familia` (`supabase/15-area-familia.sql`); depois de
 10 códigos errados em 15 minutos, o mesmo endereço fica bloqueado por um tempo.
+
+## Verificação em duas etapas do administrador
+
+O painel pede a senha e um código de app authenticator (TOTP do Supabase). No primeiro
+acesso depois da senha, o painel mostra o QR code para cadastrar o app. O banco só reconhece
+o administrador no nível `aal2` (`supabase/16-admin-duas-etapas.sql`). Se o celular for
+perdido: Supabase → Authentication → Users → admin@nac.app → remover o fator MFA; no
+próximo login o painel mostra de novo o cadastro.

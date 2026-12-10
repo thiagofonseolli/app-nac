@@ -106,8 +106,111 @@ NAC.views.admin = {
     this.opts = opts;
     if (!NAC.db) { this.renderErro('Não foi possível conectar ao banco de dados. Verifique a internet e recarregue a página.'); return; }
     const { data } = await NAC.db.auth.getSession();
-    if (data.session && await this.ehAdmin()) { await this.carregar(); this.abrir(); }
+    const email = data.session && data.session.user ? data.session.user.email : '';
+    if (data.session && email === NAC.adminEmail) await this.segundaEtapa();
     else this.renderLogin();
+  },
+
+  /* ---------- Verificação em duas etapas (senha + código do authenticator) ----------
+     O banco só libera o administrador no nível aal2 (supabase/16-admin-duas-etapas.sql).
+     Sem authenticator cadastrado, mostra o QR code para cadastrar (só na primeira vez). */
+  async segundaEtapa(aviso) {
+    const mfa = NAC.db.auth.mfa;
+    const { data: nivel } = await mfa.getAuthenticatorAssuranceLevel();
+    if (nivel && nivel.currentLevel === 'aal2') { await this.entrarPainel(aviso); return; }
+    const { data: f, error } = await mfa.listFactors();
+    if (error) { this.renderLogin('Não foi possível verificar a segunda etapa. Tente de novo.'); return; }
+    const ok = (f.totp || []).find(x => x.status === 'verified');
+    if (ok) this.renderCodigo(ok.id);
+    else await this.renderCadastro2FA((f.all || []).filter(x => x.factor_type === 'totp' && x.status !== 'verified'));
+  },
+
+  async entrarPainel(aviso) {
+    if (!(await this.ehAdmin())) {
+      await NAC.db.auth.signOut();
+      this.renderLogin('Senha e código corretos, mas o banco não reconhece este usuário como administrador.');
+      return;
+    }
+    await this.carregar();
+    if (aviso && !(this.opts && this.opts.turmaId)) this.renderPainel(aviso); else this.abrir();
+  },
+
+  htmlSair() { return '<button type="button" class="link" id="sair-2fa">Sair e voltar ao início</button>'; },
+  ligarSair() {
+    this.el.querySelector('#sair-2fa').addEventListener('click', async () => { await NAC.db.auth.signOut(); this.renderLogin(); });
+  },
+
+  campoCodigo() {
+    return `<label for="codigo-2fa">Código de 6 dígitos</label>
+      <input id="codigo-2fa" class="campo-codigo" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="000000" required>`;
+  },
+
+  verificarCodigo(form, factorId, aviso) {
+    const campo = form.querySelector('#codigo-2fa'), erro = form.querySelector('.adm-erro'), botao = form.querySelector('button[type=submit]');
+    campo.focus();
+    campo.addEventListener('input', () => { campo.value = campo.value.replace(/\D/g, '').slice(0, 6); });
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      if (!/^\d{6}$/.test(campo.value)) { erro.textContent = 'Digite os 6 números que aparecem no app.'; return; }
+      botao.disabled = true; const texto = botao.textContent; botao.textContent = 'Verificando…';
+      const { error } = await NAC.db.auth.mfa.challengeAndVerify({ factorId, code: campo.value });
+      if (error) {
+        botao.disabled = false; botao.textContent = texto; campo.value = ''; campo.focus();
+        erro.textContent = 'Código incorreto ou expirado. Confira o relógio do celular e digite o código atual.';
+        return;
+      }
+      await this.entrarPainel(aviso);
+    });
+  },
+
+  renderCodigo(factorId) {
+    this.el.innerHTML = `
+      <section class="saudacao">
+        <p class="data">Verificação em duas etapas</p>
+        <h1>Administração</h1>
+        <p>Abra o app authenticator no celular e digite o código do NAC.</p>
+      </section>
+      <form class="adm-login" id="form-2fa" novalidate>
+        ${this.campoCodigo()}
+        <p class="adm-erro" role="alert"></p>
+        <button class="botao" type="submit">Confirmar</button>
+        ${this.htmlSair()}
+      </form>`;
+    this.ligarSair();
+    this.verificarCodigo(this.el.querySelector('#form-2fa'), factorId);
+  },
+
+  async renderCadastro2FA(pendentes) {
+    const e = NAC.esc, mfa = NAC.db.auth.mfa;
+    this.el.innerHTML = '<section class="saudacao"><p class="data">Preparando a verificação em duas etapas…</p></section>';
+    for (const p of pendentes || []) await mfa.unenroll({ factorId: p.id });   // tentativas antigas não concluídas
+    const { data, error } = await mfa.enroll({ factorType: 'totp', friendlyName: 'Painel NAC ' + new Date().toISOString().slice(0, 16) });
+    if (error) { this.renderLogin('Não foi possível iniciar o cadastro do authenticator: ' + error.message); return; }
+    const chave = (data.totp.secret || '').replace(/(.{4})/g, '$1 ').trim();
+    this.el.innerHTML = `
+      <section class="saudacao">
+        <p class="data">Primeiro acesso · verificação em duas etapas</p>
+        <h1>Cadastre o authenticator</h1>
+        <p>A partir de agora, o painel pede a senha e também um código do celular. Faça isto uma vez só:</p>
+      </section>
+      <form class="adm-form cadastro-2fa" id="form-2fa" novalidate>
+        <ol class="passos-2fa">
+          <li>Instale no celular um app authenticator (Google Authenticator, Microsoft Authenticator ou outro).</li>
+          <li>No app, toque em <b>+</b> e escaneie este QR code:
+            <img class="qr-2fa" src="${e(data.totp.qr_code)}" alt="QR code para cadastrar o NAC no app authenticator">
+            <span class="dica">Sem câmera? Escolha "inserir chave" no app e digite: <code class="chave-2fa">${e(chave)}</code></span>
+            <span class="dica"><b>Guarde esta chave em lugar seguro</b> (ou cadastre em dois celulares). Ela permite recuperar o acesso se você trocar de celular.</span></li>
+          <li>Digite abaixo o código de 6 dígitos que aparece no app.</li>
+        </ol>
+        <div class="adm-login sem-borda">
+          ${this.campoCodigo()}
+          <p class="adm-erro" role="alert"></p>
+          <button class="botao" type="submit">Ativar e entrar</button>
+          ${this.htmlSair()}
+        </div>
+      </form>`;
+    this.ligarSair();
+    this.verificarCodigo(this.el.querySelector('#form-2fa'), data.id, 'Verificação em duas etapas ativada. Nos próximos acessos, o painel vai pedir a senha e o código do app.');
   },
 
   /* Depois do login: painel ou, se a rota pedir, a página da turma */
@@ -152,13 +255,7 @@ NAC.views.admin = {
       botao.disabled = true; botao.textContent = 'Entrando…';
       const { error } = await NAC.db.auth.signInWithPassword({ email: NAC.adminEmail, password: campo.value });
       if (error) { this.renderLogin(error.status === 400 ? 'Senha incorreta.' : 'Não foi possível entrar. Tente de novo.'); return; }
-      if (!(await this.ehAdmin())) {
-        await NAC.db.auth.signOut();
-        this.renderLogin('Senha correta, mas o banco ainda não reconhece este usuário como administrador. Rode o script supabase/01-painel-admin.sql.');
-        return;
-      }
-      await this.carregar();
-      this.abrir();
+      await this.segundaEtapa();
     });
   },
 

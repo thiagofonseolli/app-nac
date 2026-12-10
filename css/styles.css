@@ -458,3 +458,12 @@ a.turma-botao .linha { display: block; }
   .acessos .perfil { width: 42px; height: 42px; }
   .acessos .perfil svg { width: 21px; height: 21px; }
 }
+
+/* Verificação em duas etapas do administrador */
+.cadastro-2fa { max-width: 640px; }
+.passos-2fa { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 14px; font-size: 16px; line-height: 1.5; }
+.passos-2fa li > span { display: block; margin-top: 6px; }
+.qr-2fa { display: block; width: 200px; height: 200px; margin: 10px 0; background: #fff; border: 2px solid var(--borda); border-radius: 12px; padding: 8px; }
+.chave-2fa { font-family: ui-monospace, monospace; font-size: 15px; background: #EAF5FC; padding: 2px 6px; border-radius: 6px; word-break: break-all; }
+.adm-login.sem-borda { border: none; padding: 0; }
+#form-2fa .link { align-self: flex-start; }

@@ -18,7 +18,7 @@ NAC.views.instrutor = {
     if (!data.session) { this.renderLogin(); return; }
     const id = await this.meuId();
     if (!id) {
-      const admin = await NAC.views.admin.ehAdmin();
+      const admin = data.session.user && data.session.user.email === NAC.adminEmail;
       this.renderOutraConta(admin);
       return;
     }
