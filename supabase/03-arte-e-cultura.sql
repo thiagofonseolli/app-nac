@@ -1,7 +1,7 @@
 -- =========================================================
 -- App Rotina NAC · une as áreas "arte" e "cultura" em "arte_cultura"
 -- (aparece no app como "Arte e Cultura").
--- Rode uma vez no Supabase: SQL Editor → New query → cole tudo → Run.
+-- Aplicado automaticamente pelo GitHub (.github/workflows/supabase.yml).
 -- =========================================================
 
 alter table public.turmas      drop constraint if exists turmas_area_check;
