@@ -1,0 +1,303 @@
+/* Painel de administração (#/admin): turmas, alunos e instrutores.
+   Acesso: senha fixa do usuário admin no Supabase Auth (e-mail em NAC.adminEmail).
+   A senha NÃO fica no código: o Supabase confere e as regras RLS
+   (supabase/01-painel-admin.sql) só liberam os dados para esse usuário. */
+window.NAC = window.NAC || {};
+NAC.views = NAC.views || {};
+
+NAC.adminEmail = 'admin@nac.app';
+
+NAC.views.admin = {
+  aba: 'turmas',
+  editando: null,      // { tipo, id|null } do formulário aberto
+  dados: { instrutores: [], turmas: [], alunos: [] },
+
+  /* Campos de cada cadastro. "opcoes" devolve [{valor, texto}] para selects. */
+  cadastros: {
+    turmas: {
+      titulo: 'Turmas', singular: 'turma', tabela: 'turmas',
+      campos: [
+        { nome: 'nome', label: 'Nome da turma', obrigatorio: true },
+        { nome: 'area', label: 'Área', tipo: 'select', obrigatorio: true, opcoes: () => NAC.views.admin.opcoesArea() },
+        { nome: 'dias', label: 'Dias', dica: 'Ex.: Seg e Qua' },
+        { nome: 'hora', label: 'Horário', dica: 'Ex.: 14h00' },
+        { nome: 'local', label: 'Local' },
+        { nome: 'instrutor_id', label: 'Instrutor', tipo: 'select', opcoes: () =>
+            NAC.views.admin.dados.instrutores.map(i => ({ valor: i.id, texto: i.nome })) }
+      ],
+      resumo(t, d) {
+        const inst = d.instrutores.find(i => i.id === t.instrutor_id);
+        const qtd = d.alunos.filter(a => a.matriculas.some(m => m.turma_id === t.id)).length;
+        return [[t.dias, t.hora].filter(Boolean).join(' · '), t.local, inst ? inst.nome : 'Sem instrutor', `${qtd} aluno${qtd === 1 ? '' : 's'}`];
+      }
+    },
+    alunos: {
+      titulo: 'Alunos', singular: 'aluno', tabela: 'alunos',
+      campos: [
+        { nome: 'nome', label: 'Nome completo', obrigatorio: true },
+        { nome: 'data_nascimento', label: 'Data de nascimento', tipo: 'date' },
+        { nome: 'responsavel', label: 'Responsável' },
+        { nome: 'telefone', label: 'Telefone', tipo: 'tel' },
+        { nome: 'turmas', label: 'Turmas', tipo: 'turmas' },
+        { nome: 'observacoes', label: 'Observações', tipo: 'textarea' }
+      ],
+      resumo(a, d) {
+        const nomes = a.matriculas.map(m => (d.turmas.find(t => t.id === m.turma_id) || {}).nome).filter(Boolean);
+        const idade = NAC.views.admin.idade(a.data_nascimento);
+        return [idade !== null ? `${idade} anos` : '', a.responsavel ? `Resp.: ${a.responsavel}` : '', a.telefone, nomes.join(', ') || 'Sem turma'];
+      }
+    },
+    instrutores: {
+      titulo: 'Instrutores', singular: 'instrutor', tabela: 'instrutores',
+      campos: [
+        { nome: 'nome', label: 'Nome', obrigatorio: true },
+        { nome: 'area', label: 'Área', tipo: 'select', obrigatorio: true, opcoes: () => NAC.views.admin.opcoesArea() },
+        { nome: 'telefone', label: 'Telefone', tipo: 'tel' },
+        { nome: 'email', label: 'E-mail', tipo: 'email' }
+      ],
+      resumo(i, d) {
+        const turmas = d.turmas.filter(t => t.instrutor_id === i.id).map(t => t.nome);
+        return [i.telefone, i.email, turmas.join(', ') || 'Sem turma'];
+      }
+    }
+  },
+
+  opcoesArea() { return Object.entries(NAC.areas).map(([valor, a]) => ({ valor, texto: a.nome })); },
+
+  idade(data) {
+    if (!data) return null;
+    const n = new Date(data + 'T00:00:00'), h = new Date();
+    let i = h.getFullYear() - n.getFullYear();
+    if (h < new Date(h.getFullYear(), n.getMonth(), n.getDate())) i--;
+    return i;
+  },
+
+  /* ---------- Entrada ---------- */
+  async render(el) {
+    this.el = el;
+    if (!NAC.db) { this.renderErro('Não foi possível conectar ao banco de dados. Verifique a internet e recarregue a página.'); return; }
+    const { data } = await NAC.db.auth.getSession();
+    if (data.session && await this.ehAdmin()) { await this.carregar(); this.renderPainel(); }
+    else this.renderLogin();
+  },
+
+  async ehAdmin() {
+    const { data, error } = await NAC.db.rpc('is_admin');
+    return !error && data === true;
+  },
+
+  renderErro(msg) {
+    this.el.innerHTML = `
+      <section class="saudacao"><h1>Administração</h1></section>
+      <section class="vazio"><p>${NAC.esc(msg)}</p><a class="botao" href="#/">Voltar ao início</a></section>`;
+  },
+
+  renderLogin(erro) {
+    const e = NAC.esc;
+    this.el.innerHTML = `
+      <section class="saudacao">
+        <p class="data">Área restrita</p>
+        <h1>Administração</h1>
+        <p>Digite a senha do painel para gerenciar turmas, alunos e instrutores.</p>
+      </section>
+      <form class="adm-login" id="login" novalidate>
+        <label for="senha">Senha</label>
+        <input id="senha" type="password" autocomplete="current-password" required>
+        <p class="adm-erro" role="alert">${erro ? e(erro) : ''}</p>
+        <button class="botao" type="submit">Entrar</button>
+      </form>`;
+    const form = this.el.querySelector('#login');
+    const campo = form.querySelector('#senha');
+    campo.focus();
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      if (!campo.value) { this.renderLogin('Digite a senha.'); return; }
+      const botao = form.querySelector('button');
+      botao.disabled = true; botao.textContent = 'Entrando…';
+      const { error } = await NAC.db.auth.signInWithPassword({ email: NAC.adminEmail, password: campo.value });
+      if (error) { this.renderLogin(error.status === 400 ? 'Senha incorreta.' : 'Não foi possível entrar. Tente de novo.'); return; }
+      if (!(await this.ehAdmin())) {
+        await NAC.db.auth.signOut();
+        this.renderLogin('Senha correta, mas o banco ainda não reconhece este usuário como administrador. Rode o script supabase/01-painel-admin.sql.');
+        return;
+      }
+      await this.carregar();
+      this.renderPainel();
+    });
+  },
+
+  /* ---------- Dados ---------- */
+  async carregar() {
+    const db = NAC.db;
+    const [i, t, a] = await Promise.all([
+      db.from('instrutores').select('*').order('nome'),
+      db.from('turmas').select('*').order('nome'),
+      db.from('alunos').select('*, matriculas(turma_id)').order('nome')
+    ]);
+    const erro = i.error || t.error || a.error;
+    this.erroCarga = erro ? 'Não foi possível carregar os dados: ' + erro.message : '';
+    this.dados = { instrutores: i.data || [], turmas: t.data || [], alunos: a.data || [] };
+  },
+
+  /* ---------- Painel ---------- */
+  renderPainel(aviso, erro) {
+    const e = NAC.esc;
+    const cad = this.cadastros[this.aba];
+    const lista = this.dados[this.aba];
+    const form = this.editando && this.editando.tipo === this.aba;
+    this.el.innerHTML = `
+      <section class="saudacao adm-cabecalho">
+        <div>
+          <p class="data">Administração</p>
+          <h1>Painel NAC</h1>
+        </div>
+        <button class="botao secundario" type="button" id="sair">Sair</button>
+      </section>
+
+      <nav class="adm-abas" role="tablist">
+        ${Object.entries(this.cadastros).map(([id, c]) => `
+          <button type="button" role="tab" data-aba="${id}" aria-selected="${id === this.aba}">
+            ${e(c.titulo)} <span class="contador">${this.dados[id].length}</span>
+          </button>`).join('')}
+      </nav>
+
+      ${this.erroCarga || erro ? `<p class="adm-erro" role="alert">${e(erro || this.erroCarga)}</p>` : ''}
+      ${aviso ? `<p class="adm-aviso" role="status">${e(aviso)}</p>` : ''}
+
+      ${form ? this.htmlForm(cad) : `
+        <div class="adm-barra">
+          <h2>${e(cad.titulo)}</h2>
+          <button class="botao" type="button" id="novo">+ Adicionar ${e(cad.singular)}</button>
+        </div>
+        ${lista.length ? `<ul class="adm-lista">${lista.map(item => this.htmlItem(cad, item)).join('')}</ul>`
+          : `<section class="vazio"><p>Nenhum ${e(cad.singular)} cadastrado ainda.</p></section>`}`}
+    `;
+    this.ligarEventos(cad);
+  },
+
+  htmlItem(cad, item) {
+    const e = NAC.esc;
+    const area = item.area ? `<span class="chip area-${e(item.area)}">${e(NAC.areas[item.area].nome)}</span>` : '';
+    const linhas = cad.resumo(item, this.dados).filter(Boolean);
+    return `
+      <li class="adm-item">
+        <div class="adm-item-info">
+          ${area}
+          <strong>${e(item.nome)}</strong>
+          <span>${linhas.map(e).join(' · ')}</span>
+        </div>
+        <div class="adm-item-acoes">
+          <button type="button" class="link" data-editar="${e(item.id)}">Editar</button>
+          <button type="button" class="link perigo" data-excluir="${e(item.id)}">Excluir</button>
+        </div>
+      </li>`;
+  },
+
+  htmlForm(cad) {
+    const e = NAC.esc;
+    const item = this.editando.id ? this.dados[this.aba].find(x => x.id === this.editando.id) || {} : {};
+    const campo = (c) => {
+      const id = `f-${c.nome}`, v = item[c.nome] ?? '';
+      const req = c.obrigatorio ? 'required' : '';
+      const rotulo = `<label for="${id}">${e(c.label)}${c.obrigatorio ? ' *' : ''}</label>`;
+      if (c.tipo === 'select') return `<div class="adm-campo">${rotulo}
+        <select id="${id}" name="${c.nome}" ${req}>
+          <option value="">${c.obrigatorio ? 'Escolha…' : 'Nenhum'}</option>
+          ${c.opcoes().map(o => `<option value="${e(o.valor)}" ${o.valor === v ? 'selected' : ''}>${e(o.texto)}</option>`).join('')}
+        </select></div>`;
+      if (c.tipo === 'textarea') return `<div class="adm-campo largo">${rotulo}<textarea id="${id}" name="${c.nome}" rows="3">${e(v)}</textarea></div>`;
+      if (c.tipo === 'turmas') {
+        const marcadas = (item.matriculas || []).map(m => m.turma_id);
+        return `<fieldset class="adm-campo largo"><legend>${e(c.label)}</legend>
+          ${this.dados.turmas.length ? `<div class="adm-checks">${this.dados.turmas.map(t => `
+            <label><input type="checkbox" name="turmas" value="${e(t.id)}" ${marcadas.includes(t.id) ? 'checked' : ''}> ${e(t.nome)}</label>`).join('')}</div>`
+          : '<p class="dica">Cadastre turmas primeiro.</p>'}
+        </fieldset>`;
+      }
+      return `<div class="adm-campo">${rotulo}<input id="${id}" name="${c.nome}" type="${c.tipo || 'text'}" value="${e(v)}" ${req} ${c.dica ? `placeholder="${e(c.dica)}"` : ''}></div>`;
+    };
+    return `
+      <form class="adm-form" id="form" novalidate>
+        <h2>${this.editando.id ? 'Editar' : 'Novo'} ${e(cad.singular)}</h2>
+        <div class="adm-campos">${cad.campos.map(campo).join('')}</div>
+        <p class="adm-erro" role="alert"></p>
+        <div class="adm-form-acoes">
+          <button class="botao" type="submit">Salvar</button>
+          <button class="botao secundario" type="button" id="cancelar">Cancelar</button>
+        </div>
+      </form>`;
+  },
+
+  ligarEventos(cad) {
+    const el = this.el;
+    el.querySelector('#sair').addEventListener('click', async () => {
+      await NAC.db.auth.signOut();
+      this.editando = null;
+      this.dados = { instrutores: [], turmas: [], alunos: [] };
+      this.renderLogin();
+    });
+    el.querySelectorAll('[data-aba]').forEach(b => b.addEventListener('click', () => {
+      this.aba = b.dataset.aba; this.editando = null; this.renderPainel();
+    }));
+    const novo = el.querySelector('#novo');
+    if (novo) novo.addEventListener('click', () => { this.editando = { tipo: this.aba, id: null }; this.renderPainel(); });
+    el.querySelectorAll('[data-editar]').forEach(b => b.addEventListener('click', () => {
+      this.editando = { tipo: this.aba, id: b.dataset.editar }; this.renderPainel();
+    }));
+    // Excluir pede confirmação no próprio botão (2º clique confirma)
+    el.querySelectorAll('[data-excluir]').forEach(b => b.addEventListener('click', async () => {
+      if (!b.classList.contains('confirmar')) {
+        b.classList.add('confirmar'); b.textContent = 'Confirmar exclusão?';
+        setTimeout(() => { if (b.isConnected) { b.classList.remove('confirmar'); b.textContent = 'Excluir'; } }, 4000);
+        return;
+      }
+      b.disabled = true;
+      const { error } = await NAC.db.from(cad.tabela).delete().eq('id', b.dataset.excluir);
+      await this.carregar();
+      if (error) this.renderPainel('', 'Não foi possível excluir: ' + error.message);
+      else this.renderPainel('Cadastro excluído.');
+    }));
+    const form = el.querySelector('#form');
+    if (form) {
+      form.querySelector('#cancelar').addEventListener('click', () => { this.editando = null; this.renderPainel(); });
+      form.addEventListener('submit', (ev) => { ev.preventDefault(); this.salvar(cad, form); });
+      const primeiro = form.querySelector('input, select'); if (primeiro) primeiro.focus();
+    }
+  },
+
+  async salvar(cad, form) {
+    const erroEl = form.querySelector('.adm-erro');
+    const faltando = cad.campos.filter(c => c.obrigatorio && !form.elements[c.nome].value.trim());
+    if (faltando.length) { erroEl.textContent = 'Preencha: ' + faltando.map(c => c.label).join(', ') + '.'; form.elements[faltando[0].nome].focus(); return; }
+
+    const registro = {};
+    cad.campos.filter(c => c.tipo !== 'turmas').forEach(c => {
+      const v = form.elements[c.nome].value.trim();
+      registro[c.nome] = v === '' ? null : v;
+    });
+    const botao = form.querySelector('[type=submit]');
+    botao.disabled = true; botao.textContent = 'Salvando…';
+
+    const id = this.editando.id;
+    const q = NAC.db.from(cad.tabela);
+    const { data, error } = id
+      ? await q.update(registro).eq('id', id).select('id').single()
+      : await q.insert(registro).select('id').single();
+
+    let erro = error;
+    if (!erro && this.aba === 'alunos') {
+      const turmas = [...form.querySelectorAll('input[name=turmas]:checked')].map(c => c.value);
+      const del = await NAC.db.from('matriculas').delete().eq('aluno_id', data.id);
+      erro = del.error;
+      if (!erro && turmas.length) {
+        const ins = await NAC.db.from('matriculas').insert(turmas.map(turma_id => ({ aluno_id: data.id, turma_id })));
+        erro = ins.error;
+      }
+    }
+    if (erro) { botao.disabled = false; botao.textContent = 'Salvar'; erroEl.textContent = 'Não foi possível salvar: ' + erro.message; return; }
+
+    this.editando = null;
+    await this.carregar();
+    this.renderPainel(id ? 'Alterações salvas.' : 'Cadastro criado.');
+  }
+};

@@ -12,8 +12,20 @@ js/data.js          turmas e atalhos de exemplo
 js/store.js         turma selecionada (salva no navegador) e utilitários
 js/views/home.js    página inicial com seleção de turma
 js/views/em-breve.js tela provisória das funcionalidades
+js/views/admin.js   painel de administração (#/admin): turmas, alunos, instrutores
+supabase/*.sql      scripts do banco (rodar no SQL Editor do Supabase)
 js/app.js           roteador (#/ e #/turma/<id>/<acao>)
 assets/logo-nac.png logo recortada da identidade visual
 ```
 
 Nova funcionalidade: crie `js/views/<nome>.js`, inclua o `<script>` em `index.html` e registre em `telas` no `js/app.js`.
+
+## Painel de administração
+
+Acesse `#/admin` (link "Administração" no rodapé) e digite a senha. A senha não fica no código: ela é a senha do usuário `admin@nac.app` no Supabase Auth, e as regras RLS só liberam os dados para quem está na tabela `admins`.
+
+Configuração (uma vez):
+1. Supabase → Authentication → Users → Add user → Create new user: e-mail `admin@nac.app`, a senha escolhida, marque "Auto Confirm User".
+2. Supabase → SQL Editor → cole e rode `supabase/01-painel-admin.sql`.
+
+Trocar a senha: Authentication → Users → admin@nac.app → Reset/Update password.

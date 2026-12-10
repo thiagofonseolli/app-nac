@@ -1,6 +1,7 @@
 /* Roteador simples por hash:
      #/                          → tela inicial
      #/turma/<turmaId>/<acaoId>  → tela da ação (chamada, plano, registro, alunos)
+     #/admin                     → painel de administração (senha)
    Para criar uma funcionalidade: crie js/views/<nome>.js e registre em "telas". */
 (function () {
   const el = document.getElementById('conteudo');
@@ -14,7 +15,9 @@
 
   function rotear() {
     const partes = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
-    if (partes[0] === 'turma' && partes[1]) {
+    if (partes[0] === 'admin') {
+      NAC.views.admin.render(el);
+    } else if (partes[0] === 'turma' && partes[1]) {
       const turma = NAC.store.getTurma(partes[1]);
       const acao = NAC.acoes.find(a => a.id === partes[2]);
       const view = (acao && telas[acao.id]) || NAC.views.emBreve;
