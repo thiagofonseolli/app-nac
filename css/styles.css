@@ -1,0 +1,137 @@
+/* =========================================================
+   NAC · Rotina dos Instrutores
+   Identidade visual: azul marinho, azul, amarelo, turquesa
+   ========================================================= */
+:root {
+  --marinho: #123A5E;
+  --azul: #1E90D2;
+  --azul-claro: #D3E9F6;
+  --amarelo: #FFC414;
+  --amarelo-claro: #FFF1C4;
+  --turquesa: #43BAC0;
+  --turquesa-claro: #DDF3F4;
+  --turquesa-escuro: #0E6E73;
+  --texto: #123A5E;
+  --texto-suave: #3D5B78;
+  --borda: #E3EBF2;
+  --fundo: #FFFFFF;
+  --raio: 20px;
+  --sombra: 0 8px 20px rgba(18, 58, 94, .12);
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: 'Nunito', system-ui, sans-serif;
+  color: var(--texto);
+  background: var(--fundo);
+}
+button, select, input, textarea { font-family: inherit; }
+a { color: var(--azul); }
+:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 2px; }
+
+.app { min-height: 100vh; position: relative; overflow: hidden; }
+.container { position: relative; max-width: 1120px; margin: 0 auto; padding-left: 20px; padding-right: 20px; }
+
+/* ---------- Topo ---------- */
+.ondas { position: absolute; top: 0; left: 0; width: 100%; height: 230px; display: block; }
+.topo { padding-top: 18px; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.logo-blob {
+  background: #fff;
+  border-radius: 48% 52% 46% 54% / 55% 50% 50% 45%;
+  padding: 18px 26px;
+  box-shadow: 0 6px 24px rgba(18, 58, 94, .18);
+  display: flex;
+}
+.logo-blob img { width: 150px; height: auto; display: block; }
+.perfil {
+  margin-top: 6px; width: 48px; height: 48px; border-radius: 50%;
+  border: 3px solid #fff; background: var(--amarelo); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+.perfil svg { width: 24px; height: 24px; fill: none; stroke: var(--marinho); stroke-width: 2.5; stroke-linecap: round; }
+
+/* ---------- Conteúdo ---------- */
+main { padding-top: 28px; padding-bottom: 56px; display: flex; flex-direction: column; gap: 28px; outline: none; }
+.saudacao { display: flex; flex-direction: column; gap: 4px; }
+.saudacao .data { margin: 0; font-size: 15px; font-weight: 700; color: #1C6FA3; }
+.saudacao .data::first-letter { text-transform: uppercase; }
+.saudacao h1 { margin: 0; font-size: clamp(28px, 5vw, 40px); font-weight: 900; line-height: 1.15; }
+.saudacao p { margin: 0; font-size: 17px; color: var(--texto-suave); }
+
+h2 { margin: 0; font-size: 20px; font-weight: 900; }
+
+/* Bloco de seleção de turma */
+.seletor {
+  background: var(--marinho); border-radius: 24px; padding: 24px;
+  display: flex; flex-direction: column; gap: 12px; position: relative; overflow: hidden;
+}
+.seletor .aneis { position: absolute; right: -40px; bottom: -70px; width: 220px; height: 220px; }
+.seletor label { position: relative; color: #fff; font-size: 20px; font-weight: 800; }
+.select-wrap { position: relative; max-width: 560px; }
+.select-wrap select {
+  appearance: none; -webkit-appearance: none;
+  width: 100%; min-height: 56px; border: none; border-radius: 16px;
+  padding: 0 52px 0 18px; font-size: 17px; font-weight: 700;
+  color: var(--marinho); background: #fff; cursor: pointer;
+}
+.select-wrap svg { position: absolute; right: 18px; top: 16px; width: 24px; height: 24px; pointer-events: none; fill: none; stroke: var(--azul); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Painel da turma selecionada */
+.painel { border: 2px solid var(--borda); border-radius: 24px; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.painel[hidden] { display: none; }
+.painel-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.painel-topo .info { display: flex; flex-direction: column; gap: 6px; }
+.painel-topo h2 { font-size: 26px; }
+.painel-topo p { margin: 0; font-size: 16px; color: var(--texto-suave); }
+.proxima { font-size: 14px; font-weight: 800; color: var(--turquesa-escuro); background: var(--turquesa-claro); padding: 8px 14px; border-radius: 12px; }
+
+.acoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.acao {
+  min-height: 64px; display: flex; align-items: center; gap: 12px; padding: 12px 16px;
+  border: 2px solid var(--borda); border-radius: 16px; background: #fff;
+  font-size: 16px; font-weight: 800; color: var(--marinho); text-decoration: none;
+  transition: background .15s;
+}
+.acao:hover { background: #EAF5FC; }
+.acao .icone { width: 40px; height: 40px; flex: none; border-radius: 12px; display: flex; align-items: center; justify-content: center; }
+.acao .icone svg { width: 22px; height: 22px; fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Etiquetas por área */
+.chip { align-self: flex-start; font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 999px; color: var(--marinho); }
+.area-esporte { --cor: var(--azul); --cor-clara: var(--azul-claro); }
+.area-arte { --cor: var(--amarelo); --cor-clara: var(--amarelo-claro); }
+.area-cultura { --cor: var(--turquesa); --cor-clara: var(--turquesa-claro); }
+.chip { background: var(--cor-clara); }
+
+/* Cartões de turma */
+.grade-turmas { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+.cartao {
+  border: 2px solid var(--borda); border-radius: var(--raio); background: #fff;
+  padding: 0; overflow: hidden; text-align: left; color: var(--marinho);
+  display: flex; flex-direction: column; cursor: pointer;
+  transition: transform .15s, box-shadow .15s, border-color .15s;
+}
+.cartao:hover { transform: translateY(-2px); box-shadow: var(--sombra); }
+.cartao.ativo { border-color: var(--azul); box-shadow: 0 0 0 3px rgba(30, 144, 210, .18); }
+.cartao .faixa { height: 8px; width: 100%; background: var(--cor); }
+.cartao .corpo { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 6px; }
+.cartao .nome { font-size: 18px; font-weight: 900; }
+.cartao .linha { font-size: 15px; color: var(--texto-suave); }
+.cartao .linha.menor { font-size: 14px; }
+
+/* Tela "em breve" */
+.vazio { border: 2px dashed var(--borda); border-radius: 24px; padding: 32px 24px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+.vazio p { margin: 0; color: var(--texto-suave); font-size: 16px; }
+.botao { display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; border-radius: 14px; background: var(--azul); color: #fff; font-weight: 800; text-decoration: none; border: none; cursor: pointer; font-size: 16px; }
+.botao:hover { background: #1878B0; }
+
+@media (max-width: 560px) {
+  .logo-blob { padding: 14px 18px; }
+  .logo-blob img { width: 112px; }
+  .seletor, .painel { padding: 18px; }
+}
+
+@media (max-width: 560px) {
+  .seletor .aneis { width: 160px; height: 160px; right: -50px; bottom: -60px; opacity: .6; }
+}
