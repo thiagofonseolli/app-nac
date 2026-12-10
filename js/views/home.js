@@ -14,28 +14,32 @@ NAC.views.home = {
     if (!NAC.aparencia.ehPrevia) NAC.aparencia.aplicar(NAC.aparencia.ler());
 
     el.innerHTML = `
-      <section class="saudacao">
+      <div class="inicio-topo">
+      <section class="saudacao inicio-texto">
         <p class="data">${e(NAC.hoje())}</p>
         <p class="sobre-nac">${e(NAC.textos.nac_sobre || NAC.sobrePadrao)}</p>
         <h1>Nossas turmas</h1>
         <p>Esporte, arte e cultura: veja os dias, horários e locais de cada turma.</p>
       </section>
       ${NAC.turmas.length ? `
-        <nav class="adm-abas" id="filtros" aria-label="Filtrar por área">
+        <nav class="adm-abas inicio-filtros" id="filtros" aria-label="Filtrar por área">
           <button type="button" data-area="" aria-pressed="${!this.filtro}">Todas</button>
           ${Object.entries(NAC.areas).map(([id, a]) => `
             <button type="button" data-area="${e(id)}" aria-pressed="${this.filtro === id}">${e(a.nome)}</button>`).join('')}
         </nav>
-        <div class="grade-turmas" id="grade"></div>`
-      : `<section class="vazio">
+        <div class="grade-turmas inicio-grade" id="grade"></div>`
+      : `<section class="vazio inicio-grade">
           <p>${NAC.turmasErro ? 'Não foi possível carregar as turmas agora. Tente recarregar a página.' : 'Nenhuma turma cadastrada ainda.'}</p>
         </section>`}
 
-      <section class="saudacao equipe-titulo">
-        <h2>Agenda NAC</h2>
-        <p>Toque numa data destacada para ver o compromisso.</p>
-      </section>
-      <section class="calendario" id="calendario" aria-label="Calendário da Agenda NAC"></section>
+      <aside class="inicio-agenda" aria-labelledby="titulo-agenda">
+        <section class="saudacao agenda-titulo">
+          <h2 id="titulo-agenda">Agenda NAC</h2>
+          <p>Toque numa data destacada para ver o compromisso.</p>
+        </section>
+        <section class="calendario" id="calendario" aria-label="Calendário da Agenda NAC"></section>
+      </aside>
+      </div>
 
       <section class="saudacao equipe-titulo">
         <h2>Nossa Equipe</h2>
