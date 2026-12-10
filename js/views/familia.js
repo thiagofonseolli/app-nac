@@ -75,15 +75,29 @@ NAC.views.familia = {
     return d.toLocaleDateString('pt-BR') + ' às ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   },
 
-  /* Campo "Mensagem para o instrutor" e mensagens já enviadas */
-  htmlMensagem(turmas) {
+  /* Mensagens já enviadas para um destino ('instrutor' ou 'coordenacao') */
+  htmlEnviadas(destino, turmas) {
     const e = NAC.esc;
-    if (!turmas.length) return '';
+    const lista = (this.mensagens || []).filter(m => (m.destino || 'instrutor') === destino);
+    if (!lista.length) return '';
+    const quem = destino === 'coordenacao' ? 'coordenação' : 'instrutor';
     const nomeTurma = (id) => (turmas.find(t => t.id === id) || {}).nome || '';
     return `
+      <h3>Mensagens enviadas</h3>
+      <ul class="fam-msgs">${lista.map(m => `
+        <li><div class="fam-msg-topo"><span>${e(this.dataHora(m.criado_em))}${destino === 'instrutor' && turmas.length > 1 ? ' · ' + e(nomeTurma(m.turma_id)) : ''}</span>
+          <span class="fam-chip ${m.resposta ? 'fam-inicio' : m.lida ? 'fam-ok' : 'fam-vazio'}">${m.resposta ? 'Respondida' : m.lida ? (destino === 'coordenacao' ? 'Lida pela coordenação' : 'Lida pelo instrutor') : 'Ainda não lida'}</span></div>
+          <p>${e(m.texto)}</p>
+          ${m.resposta ? `<div class="msg-resposta"><span>Resposta de ${e(m.respondida_por || quem)} · ${e(this.dataHora(m.respondida_em))}</span><p>${e(m.resposta)}</p></div>` : ''}</li>`).join('')}</ul>`;
+  },
+
+  /* "Mensagem para o instrutor" (escolhe a turma) e "Mensagem à coordenação" */
+  htmlMensagem(turmas) {
+    const e = NAC.esc;
+    const instrutor = turmas.length ? `
       <section class="adm-form fam-mensagem">
         <h2>Mensagem para o instrutor</h2>
-        <form id="form-msg" novalidate>
+        <form id="form-msg" data-destino="instrutor" novalidate>
           ${turmas.length > 1 ? `<div class="adm-campo"><label for="msg-turma">Turma</label>
             <select id="msg-turma">${turmas.map(t => `<option value="${e(t.id)}">${e(t.nome)}</option>`).join('')}</select></div>`
             : `<input type="hidden" id="msg-turma" value="${e(turmas[0].id)}"><p class="dica">Vai para o instrutor da turma ${e(turmas[0].nome)}.</p>`}
@@ -92,30 +106,37 @@ NAC.views.familia = {
           <p class="adm-erro" role="alert"></p>
           <div class="adm-form-acoes"><button class="botao familia" type="submit">Enviar mensagem</button></div>
         </form>
-        ${this.mensagens && this.mensagens.length ? `
-          <h3>Mensagens enviadas</h3>
-          <ul class="fam-msgs">${this.mensagens.map(m => `
-            <li><div class="fam-msg-topo"><span>${e(this.dataHora(m.criado_em))}${turmas.length > 1 ? ' · ' + e(nomeTurma(m.turma_id)) : ''}</span>
-              <span class="fam-chip ${m.resposta ? 'fam-inicio' : m.lida ? 'fam-ok' : 'fam-vazio'}">${m.resposta ? 'Respondida' : m.lida ? 'Lida pelo instrutor' : 'Ainda não lida'}</span></div>
-              <p>${e(m.texto)}</p>
-              ${m.resposta ? `<div class="msg-resposta"><span>Resposta de ${e(m.respondida_por || 'instrutor')} · ${e(this.dataHora(m.respondida_em))}</span><p>${e(m.resposta)}</p></div>` : ''}</li>`).join('')}</ul>` : ''}
+        ${this.htmlEnviadas('instrutor', turmas)}
+      </section>` : '';
+    return `${instrutor}
+      <section class="adm-form fam-mensagem">
+        <h2>Mensagem à coordenação</h2>
+        <form id="form-coord" data-destino="coordenacao" novalidate>
+          <p class="dica">Vai para a coordenação do NAC.</p>
+          <div class="adm-campo"><label for="coord-texto">Mensagem</label>
+            <textarea id="coord-texto" rows="4" maxlength="2000" placeholder="Escreva aqui um recado para a coordenação"></textarea></div>
+          <p class="adm-erro" role="alert"></p>
+          <div class="adm-form-acoes"><button class="botao familia" type="submit">Enviar mensagem</button></div>
+        </form>
+        ${this.htmlEnviadas('coordenacao', turmas)}
       </section>`;
   },
 
   ligarMensagem() {
-    const form = this.el.querySelector('#form-msg');
-    if (!form) return;
-    form.addEventListener('submit', async (ev) => {
+    this.el.querySelectorAll('form[data-destino]').forEach(form => form.addEventListener('submit', async (ev) => {
       ev.preventDefault();
-      const texto = form.querySelector('#msg-texto').value.trim(), erro = form.querySelector('.adm-erro'), b = form.querySelector('button');
+      const coord = form.dataset.destino === 'coordenacao';
+      const texto = form.querySelector('textarea').value.trim(), erro = form.querySelector('.adm-erro'), b = form.querySelector('button');
       if (!texto) { erro.textContent = 'Escreva a mensagem.'; return; }
       b.disabled = true; b.textContent = 'Enviando…';
-      const { error } = await (NAC.dbPublico || NAC.db).rpc('enviar_mensagem_familia',
-        { p_codigo: this.codigo, p_turma: form.querySelector('#msg-turma').value, p_texto: texto });
+      const db = NAC.dbPublico || NAC.db;
+      const { error } = coord
+        ? await db.rpc('enviar_mensagem_coordenacao', { p_codigo: this.codigo, p_texto: texto })
+        : await db.rpc('enviar_mensagem_familia', { p_codigo: this.codigo, p_turma: form.querySelector('#msg-turma').value, p_texto: texto });
       if (error) { b.disabled = false; b.textContent = 'Enviar mensagem'; erro.textContent = 'Não foi possível enviar: ' + error.message; return; }
       await this.carregarMensagens();
-      this.renderPainel('Mensagem enviada ao instrutor.');
-    });
+      this.renderPainel(coord ? 'Mensagem enviada à coordenação.' : 'Mensagem enviada ao instrutor.');
+    }));
   },
 
   chip(tipo, valor) {
