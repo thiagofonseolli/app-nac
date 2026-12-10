@@ -184,7 +184,7 @@ NAC.views.admin = {
         ${this.aba === 'equipe' ? `
           <form class="adm-form" id="form-intro" novalidate>
             <h2>Textos da página inicial</h2>
-            <div class="adm-campo largo"><label for="sobre">O que é o NAC (ao lado da logo)</label>
+            <div class="adm-campo largo"><label for="sobre">O que é o NAC (abaixo da data, antes de "Nossas turmas")</label>
               <textarea id="sobre" rows="4" placeholder="${e(NAC.sobrePadrao)}">${e((this.textos || {}).nac_sobre || '')}</textarea>
               <p class="dica">Em branco, aparece o texto padrão mostrado acima, em cinza.</p></div>
             <div class="adm-campo largo"><label for="intro">Apresentação da equipe (topo de "Nossa Equipe")</label>

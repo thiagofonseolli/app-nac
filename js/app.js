@@ -14,7 +14,6 @@
   };
 
   function rotear() {
-    document.getElementById('sobre-nac').hidden = true;   // só a página inicial mostra
     const partes = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
     if (partes[0] === 'admin') {
       NAC.views.admin.render(el);

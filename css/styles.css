@@ -224,15 +224,5 @@ h2 { margin: 0; font-size: 20px; font-weight: 900; }
 .adm-check input { width: 20px; height: 20px; accent-color: var(--azul); }
 .adm-foto-acoes:focus-within .botao { outline: 3px solid var(--amarelo); outline-offset: 2px; }
 
-/* "O que é o NAC" ao lado da logo */
-.sobre-nac {
-  flex: 1; max-width: 560px; margin: 6px 0 0; padding: 14px 18px;
-  background: #fff; border-radius: 18px; box-shadow: 0 6px 24px rgba(18, 58, 94, .18);
-  font-size: 15px; line-height: 1.5; color: var(--texto); white-space: pre-line;
-}
-.sobre-nac[hidden] { display: none; }
-@media (max-width: 720px) {
-  .topo { flex-wrap: wrap; }
-  .topo .perfil { order: 2; }
-  .sobre-nac { order: 3; flex-basis: 100%; max-width: none; font-size: 14px; }
-}
+/* "O que é o NAC" (entre a data e "Nossas turmas") */
+.saudacao .sobre-nac { margin: 6px 0 14px; max-width: 760px; font-size: 17px; line-height: 1.55; color: var(--texto); white-space: pre-line; }
