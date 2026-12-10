@@ -1,4 +1,4 @@
-/* Dados de exemplo. Futuramente virão de uma API ou banco de dados. */
+/* Dados do app: áreas, turmas e atalhos. */
 window.NAC = window.NAC || {};
 
 NAC.areas = {
@@ -7,14 +7,16 @@ NAC.areas = {
   cultura: { nome: 'Cultura' }
 };
 
-NAC.turmas = [
-  { id: 'futsal',   nome: 'Futsal Sub-11',    area: 'esporte', dias: 'Seg e Qua', hora: '14h00', local: 'Quadra 1',       alunos: 18, proxima: 'hoje, 14h00' },
-  { id: 'ballet',   nome: 'Ballet Infantil',  area: 'arte',    dias: 'Ter e Qui', hora: '9h00',  local: 'Sala de Dança',  alunos: 15, proxima: 'amanhã, 9h00' },
-  { id: 'teatro',   nome: 'Teatro Juvenil',   area: 'cultura', dias: 'Sex',       hora: '15h30', local: 'Auditório',      alunos: 12, proxima: 'sexta, 15h30' },
-  { id: 'volei',    nome: 'Vôlei Sub-15',     area: 'esporte', dias: 'Ter e Qui', hora: '16h00', local: 'Quadra 2',       alunos: 20, proxima: 'amanhã, 16h00' },
-  { id: 'violao',   nome: 'Violão Iniciante', area: 'arte',    dias: 'Qua',       hora: '10h00', local: 'Sala de Música', alunos: 10, proxima: 'quarta, 10h00' },
-  { id: 'capoeira', nome: 'Capoeira',         area: 'cultura', dias: 'Seg e Sex', hora: '8h00',  local: 'Pátio',          alunos: 22, proxima: 'sexta, 8h00' }
-];
+/* Turmas: carregadas do Supabase (cadastradas no painel #/admin) por NAC.carregarTurmas() */
+NAC.turmas = [];
+
+NAC.carregarTurmas = async function () {
+  if (!NAC.db) return NAC.turmas;
+  const { data, error } = await NAC.db.from('turmas').select('id, nome, area, dias, hora, local, matriculas(count)').eq('ativo', true).order('nome');
+  if (error || !data) return NAC.turmas;   // sem login ou sem permissão: lista vazia
+  NAC.turmas = data.map(t => ({ ...t, alunos: (t.matriculas && t.matriculas[0] && t.matriculas[0].count) || 0 }));
+  return NAC.turmas;
+};
 
 /* Atalhos da turma. O "id" define a rota #/turma/<turma>/<id> (js/app.js). */
 NAC.acoes = [

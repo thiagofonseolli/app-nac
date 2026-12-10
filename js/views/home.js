@@ -3,8 +3,22 @@ window.NAC = window.NAC || {};
 NAC.views = NAC.views || {};
 
 NAC.views.home = {
-  render(el) {
+  async render(el) {
     const e = NAC.esc;
+    el.innerHTML = '<section class="saudacao"><p class="data">Carregando turmas…</p></section>';
+    await NAC.carregarTurmas();
+    if (!NAC.turmas.length) {
+      el.innerHTML = `
+        <section class="saudacao">
+          <p class="data">${e(NAC.hoje())}</p>
+          <h1>Olá, instrutor!</h1>
+        </section>
+        <section class="vazio">
+          <p>Nenhuma turma cadastrada ainda. As turmas criadas no painel de administração aparecem aqui.</p>
+          <a class="botao" href="#/admin">Ir para a administração</a>
+        </section>`;
+      return;
+    }
     el.innerHTML = `
       <section class="saudacao">
         <p class="data">${e(NAC.hoje())}</p>
@@ -21,7 +35,7 @@ NAC.views.home = {
         <div class="select-wrap">
           <select id="turma">
             <option value="">Toque para escolher…</option>
-            ${NAC.turmas.map(t => `<option value="${e(t.id)}">${e(t.nome)} · ${e(t.dias)} ${e(t.hora)}</option>`).join('')}
+            ${NAC.turmas.map(t => `<option value="${e(t.id)}">${e([t.nome, [t.dias, t.hora].filter(Boolean).join(' ')].filter(Boolean).join(' · '))}</option>`).join('')}
           </select>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
         </div>
@@ -56,9 +70,8 @@ NAC.views.home = {
         <div class="info area-${e(t.area)}">
           <span class="chip">${e(NAC.areas[t.area].nome)}</span>
           <h2>${e(t.nome)}</h2>
-          <p>${e(t.dias)} · ${e(t.hora)} · ${e(t.local)} · ${e(t.alunos)} alunos</p>
+          <p>${[t.dias, t.hora, t.local, `${t.alunos} aluno${t.alunos === 1 ? '' : 's'}`].filter(Boolean).map(e).join(' · ')}</p>
         </div>
-        <span class="proxima">Próxima aula: ${e(t.proxima)}</span>
       </div>
       <div class="acoes">
         ${NAC.acoes.map(a => `
@@ -78,8 +91,8 @@ NAC.views.home = {
         <span class="corpo">
           <span class="chip">${e(NAC.areas[t.area].nome)}</span>
           <span class="nome">${e(t.nome)}</span>
-          <span class="linha">${e(t.dias)} · ${e(t.hora)}</span>
-          <span class="linha menor">${e(t.local)} · ${e(t.alunos)} alunos</span>
+          <span class="linha">${e([t.dias, t.hora].filter(Boolean).join(' · ') || 'Horário a definir')}</span>
+          <span class="linha menor">${[t.local, `${t.alunos} aluno${t.alunos === 1 ? '' : 's'}`].filter(Boolean).map(e).join(' · ')}</span>
         </span>
       </button>`).join('');
     grade.querySelectorAll('.cartao').forEach(b =>
