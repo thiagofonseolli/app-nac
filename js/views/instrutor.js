@@ -44,12 +44,14 @@ NAC.views.instrutor = {
 
   async carregar(id) {
     const db = NAC.db;
-    const [i, t, a] = await Promise.all([
+    const [i, t, a, m] = await Promise.all([
       db.from('instrutores').select('id, nome, area').eq('id', id),
       db.from('turmas').select('*').eq('instrutor_id', id).order('nome'),
-      db.from('alunos').select('id, nome, matriculas(turma_id)').order('nome')
+      db.from('alunos').select('id, nome, matriculas(turma_id)').order('nome'),
+      db.from('mensagens_familia').select('id, aluno_id, turma_id, texto, lida, criado_em').order('criado_em', { ascending: false })
     ]);
-    const erro = i.error || t.error || a.error;
+    this.mensagens = (m.data || []).sort((x, y) => y.criado_em.localeCompare(x.criado_em));
+    const erro = i.error || t.error || a.error || m.error;
     this.erroCarga = erro ? 'Não foi possível carregar suas turmas: ' + erro.message : '';
     const norm = (lista) => (lista || []).map(x => ({ ...x, area: NAC.normArea(x.area) }));
     this.dados = { instrutores: norm(i.data), turmas: norm(t.data), alunos: a.data || [] };
@@ -114,9 +116,30 @@ NAC.views.instrutor = {
     });
   },
 
+  /* Aba "Mensagens dos pais": só as das turmas do instrutor (regra do banco) */
+  htmlMensagens() {
+    const e = NAC.esc, lista = this.mensagens || [];
+    const aluno = (id) => (this.dados.alunos.find(a => a.id === id) || {}).nome || 'Estudante';
+    const turma = (id) => (this.dados.turmas.find(t => t.id === id) || {}).nome || '';
+    const quando = (iso) => { const d = new Date(iso); return d.toLocaleDateString('pt-BR') + ' às ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); };
+    return `
+      <div class="adm-barra"><h2>Mensagens dos pais</h2></div>
+      ${lista.length ? `<ul class="msgs-pais">${lista.map(m => `
+        <li class="msg-pais${m.lida ? '' : ' nova'}">
+          <div class="msg-topo">
+            <strong>Família de ${e(aluno(m.aluno_id))}</strong>
+            <span>${e(turma(m.turma_id))} · ${e(quando(m.criado_em))}</span>
+          </div>
+          <p>${e(m.texto)}</p>
+          <button type="button" class="link" data-lida="${e(m.id)}">${m.lida ? 'Marcar como não lida' : 'Marcar como lida'}</button>
+        </li>`).join('')}</ul>`
+        : '<section class="vazio"><p>Nenhuma mensagem das famílias ainda. Elas escrevem pela área da família, com o código do estudante.</p></section>'}`;
+  },
+
   renderPainel(aviso, erro) {
     const e = NAC.esc;
     const t = this.dados.turmas;
+    const novas = (this.mensagens || []).filter(m => !m.lida).length;
     const qtd = (id) => this.dados.alunos.filter(a => (a.matriculas || []).some(m => m.turma_id === id)).length;
     this.el.innerHTML = `
       <section class="saudacao adm-cabecalho">
@@ -128,6 +151,12 @@ NAC.views.instrutor = {
       </section>
       ${this.erroCarga || erro ? `<p class="adm-erro" role="alert">${e(erro || this.erroCarga)}</p>` : ''}
       ${aviso ? `<p class="adm-aviso" role="status">${e(aviso)}</p>` : ''}
+      <nav class="adm-abas" role="tablist">
+        <button type="button" role="tab" data-aba-inst="turmas" aria-selected="${this.aba !== 'mensagens'}">Minhas turmas <span class="contador">${t.length}</span></button>
+        <button type="button" role="tab" data-aba-inst="mensagens" aria-selected="${this.aba === 'mensagens'}">Mensagens dos pais
+          ${novas ? `<span class="contador novas">${novas} nova${novas === 1 ? '' : 's'}</span>` : ''}</button>
+      </nav>
+      ${this.aba === 'mensagens' ? this.htmlMensagens() : `
       <div class="adm-barra"><h2>Minhas turmas</h2></div>
       ${t.length ? `<div class="grade-turmas">${t.map(x => `
         <a class="cartao turma-botao area-${e(x.area)}" href="#/instrutor/turma/${e(x.id)}">
@@ -138,7 +167,7 @@ NAC.views.instrutor = {
             <span class="linha menor">${qtd(x.id)} aluno${qtd(x.id) === 1 ? '' : 's'}</span>
           </span>
         </a>`).join('')}</div>`
-        : '<section class="vazio"><p>Nenhuma turma atribuída a você ainda. Fale com a coordenação do NAC.</p></section>'}
+        : '<section class="vazio"><p>Nenhuma turma atribuída a você ainda. Fale com a coordenação do NAC.</p></section>'}`}
 
       <details class="adm-form trocar-senha">
         <summary>Trocar minha senha</summary>
@@ -150,8 +179,16 @@ NAC.views.instrutor = {
           <div class="adm-form-acoes"><button class="botao" type="submit">Salvar nova senha</button></div>
         </form>
       </details>`;
+    this.el.querySelectorAll('[data-aba-inst]').forEach(b => b.addEventListener('click', () => { this.aba = b.dataset.abaInst; this.renderPainel(); }));
+    this.el.querySelectorAll('[data-lida]').forEach(b => b.addEventListener('click', async () => {
+      const msg = this.mensagens.find(x => x.id === b.dataset.lida), lida = !msg.lida;
+      b.disabled = true;
+      const { error } = await NAC.db.from('mensagens_familia').update({ lida }).eq('id', msg.id);
+      if (error) { this.renderPainel('', 'Não foi possível atualizar a mensagem: ' + error.message); return; }
+      msg.lida = lida; this.renderPainel();
+    }));
     this.el.querySelector('#sair').addEventListener('click', async () => {
-      await NAC.db.auth.signOut();
+      await NAC.db.auth.signOut(); this.aba = 'turmas';
       this.dados = { instrutores: [], turmas: [], alunos: [] };
       this.renderLogin();
     });

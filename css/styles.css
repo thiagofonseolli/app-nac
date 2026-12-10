@@ -467,3 +467,15 @@ a.turma-botao .linha { display: block; }
 .chave-2fa { font-family: ui-monospace, monospace; font-size: 15px; background: #EAF5FC; padding: 2px 6px; border-radius: 6px; word-break: break-all; }
 .adm-login.sem-borda { border: none; padding: 0; }
 #form-2fa .link { align-self: flex-start; }
+
+/* Mensagens da família para o instrutor */
+.fam-mensagem h3 { margin: 6px 0 0; font-size: 18px; }
+.fam-mensagem form { display: flex; flex-direction: column; gap: 12px; }
+.fam-msgs, .msgs-pais { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.fam-msgs li, .msg-pais { border: 2px solid var(--borda); border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.fam-msgs p, .msg-pais p { margin: 0; white-space: pre-line; line-height: 1.5; overflow-wrap: anywhere; }
+.fam-msg-topo, .msg-topo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; font-size: 14px; color: var(--texto-suave); font-weight: 700; }
+.msg-topo strong { color: var(--marinho); font-size: 16px; }
+.msg-pais.nova { border-color: #1E90D2; box-shadow: inset 4px 0 0 #1E90D2; }
+.msg-pais .link { align-self: flex-start; }
+.contador.novas { background: #1E90D2; color: #fff; }

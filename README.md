@@ -60,3 +60,10 @@ acesso depois da senha, o painel mostra o QR code para cadastrar o app. O banco 
 o administrador no nível `aal2` (`supabase/16-admin-duas-etapas.sql`). Se o celular for
 perdido: Supabase → Authentication → Users → admin@nac.app → remover o fator MFA; no
 próximo login o painel mostra de novo o cadastro.
+
+## Mensagens da família para o instrutor
+
+Na área da família há o campo "Mensagem para o instrutor" (escolhendo a turma, se houver mais
+de uma). A mensagem aparece na aba "Mensagens dos pais" da área do instrutor daquela turma.
+Envio e consulta só pelas funções `enviar_mensagem_familia` e `mensagens_da_familia`, com o
+código do aluno (`supabase/17-mensagens-familia.sql`); até 10 mensagens por aluno por dia.
