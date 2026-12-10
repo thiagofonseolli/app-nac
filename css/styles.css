@@ -208,3 +208,18 @@ h2 { margin: 0; font-size: 20px; font-weight: 900; }
 .membro-info strong { font-size: 18px; font-weight: 900; }
 .membro-info .funcao { font-size: 15px; font-weight: 700; color: var(--texto-suave); }
 .membro-info p { margin: 4px 0 0; font-size: 15px; color: var(--texto-suave); line-height: 1.45; }
+.membro .avatar { width: 72px; height: 72px; overflow: hidden; }
+.membro .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.texto-livre { white-space: pre-line; max-width: 760px; }
+
+/* Foto no painel */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.adm-campo .rotulo { font-weight: 800; font-size: 15px; }
+.adm-foto { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+.avatar-prev { width: 96px; height: 96px; border-radius: 50%; background: var(--azul-claro); color: var(--texto-suave); font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; overflow: hidden; flex: none; }
+.avatar-prev img { width: 100%; height: 100%; object-fit: cover; }
+.adm-foto-acoes { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.adm-foto-acoes .botao { min-height: 44px; font-size: 15px; }
+.adm-check { display: flex; align-items: center; gap: 8px; font-weight: 700; cursor: pointer; }
+.adm-check input { width: 20px; height: 20px; accent-color: var(--azul); }
+.adm-foto-acoes:focus-within .botao { outline: 3px solid var(--amarelo); outline-offset: 2px; }

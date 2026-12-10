@@ -26,9 +26,18 @@ NAC.carregarTurmas = async function () {
 NAC.equipe = [];
 NAC.carregarEquipe = async function () {
   if (!NAC.db) return NAC.equipe;
-  const { data, error } = await NAC.db.from('equipe').select('id, nome, funcao, area, descricao, ordem').order('ordem').order('nome');
+  const { data, error } = await NAC.db.from('equipe').select('id, nome, funcao, area, descricao, ordem, foto_url').order('ordem').order('nome');
   if (!error && data) NAC.equipe = data;
   return NAC.equipe;
+};
+
+/* Textos editáveis no painel (ex.: equipe_intro = texto sobre o NAC) */
+NAC.textos = {};
+NAC.carregarTextos = async function () {
+  if (!NAC.db) return NAC.textos;
+  const { data, error } = await NAC.db.from('textos').select('chave, valor');
+  if (!error && data) NAC.textos = Object.fromEntries(data.map(x => [x.chave, x.valor]));
+  return NAC.textos;
 };
 
 /* Atalhos da turma. O "id" define a rota #/turma/<turma>/<id> (js/app.js). */
