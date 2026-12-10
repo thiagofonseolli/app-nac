@@ -210,6 +210,7 @@ NAC.views.admin = {
         <div class="adm-item-info">
           ${area}
           <strong>${e(item.nome)}</strong>
+          ${item.codigo ? `<span class="codigo-linha">Código da família: <button type="button" class="codigo" data-copiar="${e(item.codigo)}" title="Copiar código">${e(item.codigo)}</button></span>` : ''}
           <span>${linhas.map(e).join(' · ')}</span>
         </div>
         <div class="adm-item-acoes">
@@ -255,6 +256,7 @@ NAC.views.admin = {
     return `
       <form class="adm-form" id="form" novalidate>
         <h2>${this.editando.id ? 'Editar' : 'Novo'} ${e(cad.singular)}</h2>
+        ${this.aba === 'alunos' ? `<p class="dica">${item.codigo ? `Código da família: <strong class="codigo">${e(item.codigo)}</strong> (não muda).` : 'O código da família (4 letras e 4 números) é criado automaticamente ao salvar.'}</p>` : ''}
         ${cad.aviso ? `<p class="dica">${e(cad.aviso)}</p>` : ''}
         <div class="adm-campos">${cad.campos.map(campo).join('')}</div>
         <p class="adm-erro" role="alert"></p>
@@ -305,6 +307,12 @@ NAC.views.admin = {
         if (foto.files[0]) prev.innerHTML = `<img src="${URL.createObjectURL(foto.files[0])}" alt="">`;
       });
     }
+    el.querySelectorAll('[data-copiar]').forEach(b => b.addEventListener('click', async () => {
+      const codigo = b.dataset.copiar;
+      try { await navigator.clipboard.writeText(codigo); b.textContent = 'Copiado!'; }
+      catch (err) { b.textContent = codigo; return; }
+      setTimeout(() => { if (b.isConnected) b.textContent = codigo; }, 1500);
+    }));
     const intro = el.querySelector('#form-intro');
     if (intro) intro.addEventListener('submit', async (ev) => {
       ev.preventDefault();

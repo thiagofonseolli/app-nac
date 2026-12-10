@@ -249,3 +249,9 @@ button.membro:hover { transform: translateY(-2px); box-shadow: var(--sombra); }
 .avatar.grande img { width: 100%; height: 100%; object-fit: cover; }
 .popup-fechar { position: absolute; top: 18px; right: 14px; width: 40px; height: 40px; border-radius: 50%; border: none; background: #fff; color: var(--marinho); font-size: 28px; line-height: 1; cursor: pointer; }
 .popup-fechar:hover { background: #EAF5FC; }
+
+/* Código do aluno (família) */
+.codigo-linha { font-size: 14px; color: var(--texto-suave); }
+.codigo { font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; font-weight: 800; letter-spacing: .08em; color: var(--marinho); }
+button.codigo { background: var(--amarelo-claro); border: 1px solid var(--amarelo); border-radius: 8px; padding: 2px 8px; font-size: 14px; cursor: pointer; }
+button.codigo:hover { background: var(--amarelo); }
