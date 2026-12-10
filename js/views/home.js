@@ -9,7 +9,7 @@ NAC.views.home = {
   async render(el) {
     const e = NAC.esc;
     el.innerHTML = '<section class="saudacao"><p class="data">Carregando turmas…</p></section>';
-    await Promise.all([NAC.carregarTurmas(), NAC.carregarEquipe(), NAC.carregarTextos()]);
+    await Promise.all([NAC.carregarTurmas(), NAC.carregarEquipe(), NAC.carregarTextos(), NAC.carregarAgenda()]);
 
     el.innerHTML = `
       <section class="saudacao">
@@ -30,6 +30,12 @@ NAC.views.home = {
         </section>`}
 
       <section class="saudacao equipe-titulo">
+        <h2>Agenda NAC</h2>
+        <p>Toque numa data destacada para ver o compromisso.</p>
+      </section>
+      <section class="calendario" id="calendario" aria-label="Calendário da Agenda NAC"></section>
+
+      <section class="saudacao equipe-titulo">
         <h2>Nossa Equipe</h2>
         <p class="texto-livre">${e(NAC.textos.equipe_intro || 'Conheça as pessoas que fazem o NAC acontecer.')}</p>
       </section>
@@ -42,6 +48,7 @@ NAC.views.home = {
       this.renderGrade(el.querySelector('#grade'));
     }));
     this.renderGrade(el.querySelector('#grade'));
+    this.renderCalendario(el.querySelector('#calendario'));
     el.querySelectorAll('[data-membro]').forEach(b => b.addEventListener('click', () => this.abrirMembro(b.dataset.membro)));
   },
 
@@ -91,6 +98,65 @@ NAC.views.home = {
       </button>`).join('')
       : '<p class="dica">Nenhuma turma nesta área.</p>';
     grade.querySelectorAll('[data-turma]').forEach(b => b.addEventListener('click', () => this.abrirTurma(b.dataset.turma)));
+  },
+
+  /* ---------- Agenda NAC (calendário mensal) ---------- */
+  mesAtual: null,   // Date no dia 1 do mês mostrado
+
+  renderCalendario(cal) {
+    if (!cal) return;
+    const e = NAC.esc;
+    const hoje = new Date();
+    if (!this.mesAtual) this.mesAtual = new Date(hoje.getFullYear(), hoje.getMonth(), 1);
+    const ano = this.mesAtual.getFullYear(), mes = this.mesAtual.getMonth();
+    const iso = (d) => `${ano}-${String(mes + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const hojeISO = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
+    const porDia = {};
+    NAC.agenda.forEach(c => { (porDia[c.data] = porDia[c.data] || []).push(c); });
+    const nomeMes = this.mesAtual.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+    const inicio = new Date(ano, mes, 1).getDay();
+    const dias = new Date(ano, mes + 1, 0).getDate();
+    const celulas = [];
+    for (let i = 0; i < inicio; i++) celulas.push('<span class="cal-dia cal-vazio" aria-hidden="true"></span>');
+    for (let d = 1; d <= dias; d++) {
+      const data = iso(d), eventos = porDia[data] || [];
+      const classes = ['cal-dia', data === hojeISO ? 'hoje' : '', eventos.length ? 'com-evento' : ''].filter(Boolean).join(' ');
+      celulas.push(eventos.length
+        ? `<button type="button" class="${classes}" data-dia="${data}" aria-label="${d} de ${e(nomeMes)}: ${eventos.map(x => e(x.titulo)).join(', ')}">${d}</button>`
+        : `<span class="${classes}">${d}</span>`);
+    }
+    const doMes = NAC.agenda.filter(c => c.data.startsWith(iso(1).slice(0, 7)));
+    cal.innerHTML = `
+      <div class="cal-topo">
+        <button type="button" class="cal-nav" data-mes="-1" aria-label="Mês anterior">‹</button>
+        <strong class="cal-mes">${e(nomeMes)}</strong>
+        <button type="button" class="cal-nav" data-mes="1" aria-label="Próximo mês">›</button>
+      </div>
+      <div class="cal-semana" aria-hidden="true">${['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map(s => `<span>${s}</span>`).join('')}</div>
+      <div class="cal-grade">${celulas.join('')}</div>
+      <p class="cal-rodape">${doMes.length ? `${doMes.length} compromisso${doMes.length === 1 ? '' : 's'} neste mês` : 'Nenhum compromisso neste mês'}</p>`;
+    cal.querySelectorAll('[data-mes]').forEach(b => b.addEventListener('click', () => {
+      this.mesAtual = new Date(ano, mes + Number(b.dataset.mes), 1);
+      this.renderCalendario(cal);
+    }));
+    cal.querySelectorAll('[data-dia]').forEach(b => b.addEventListener('click', () => this.abrirDia(b.dataset.dia, porDia[b.dataset.dia])));
+  },
+
+  abrirDia(data, eventos) {
+    const e = NAC.esc;
+    const [a, m, d] = data.split('-').map(Number);
+    const titulo = new Date(a, m - 1, d).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    this.popup('agenda', `
+      <p class="data cal-pop-data">${e(titulo)}</p>
+      ${eventos.map(c => `
+        <article class="compromisso">
+          <h2>${e(c.titulo)}</h2>
+          ${c.horario || c.local ? `<dl class="info-turma">
+            ${c.horario ? `<div class="info-item"><dt>Horário</dt><dd>${e(c.horario)}</dd></div>` : ''}
+            ${c.local ? `<div class="info-item"><dt>Local</dt><dd>${e(c.local)}</dd></div>` : ''}
+          </dl>` : ''}
+          ${c.descricao ? `<p class="popup-texto">${e(c.descricao)}</p>` : ''}
+        </article>`).join('')}`);
   },
 
   /* Popup único da página inicial (turmas e equipe) */

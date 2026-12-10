@@ -45,6 +45,15 @@ NAC.carregarEquipe = async function () {
    do Marista São José (Montes Claros). */
 NAC.sobrePadrao = 'O NAC, Núcleo de Atividades Complementares do Colégio Marista São José, oferece escolinhas esportivas e cursos livres de arte e cultura. As atividades estimulam a sensibilidade, o desenvolvimento integral e hábitos de vida saudável, e criam espaços de convivência entre os estudantes, com o espírito de família marista.';
 
+/* Agenda NAC: compromissos públicos do calendário (supabase/13-agenda.sql) */
+NAC.agenda = [];
+NAC.carregarAgenda = async function () {
+  if (!NAC.db) return NAC.agenda;
+  const { data, error } = await NAC.db.from('agenda').select('id, data, titulo, horario, local, descricao').order('data');
+  if (!error && data) NAC.agenda = data;
+  return NAC.agenda;
+};
+
 /* Textos editáveis no painel (nac_sobre = ao lado da logo, equipe_intro = topo de Nossa Equipe) */
 NAC.textos = {};
 NAC.carregarTextos = async function () {

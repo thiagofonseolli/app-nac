@@ -334,3 +334,25 @@ button.turma-botao { width: 100%; font: inherit; }
 .info-item { border: 2px solid var(--borda); border-radius: 14px; padding: 10px 14px; }
 .info-item dt { font-size: 13px; font-weight: 800; color: var(--texto-suave); text-transform: uppercase; letter-spacing: .04em; }
 .info-item dd { margin: 2px 0 0; font-size: 17px; font-weight: 800; }
+
+/* Agenda NAC */
+.calendario { border: 2px solid var(--borda); border-radius: 24px; padding: 18px; max-width: 560px; display: flex; flex-direction: column; gap: 10px; }
+.cal-topo { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.cal-mes { font-size: 19px; font-weight: 900; display: inline-block; }
+.cal-mes::first-letter { text-transform: uppercase; }
+.cal-nav { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--borda); background: #fff; color: var(--marinho); font-size: 24px; font-weight: 900; cursor: pointer; line-height: 1; }
+.cal-nav:hover { background: #EAF5FC; }
+.cal-semana, .cal-grade { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; }
+.cal-semana span { font-size: 12px; font-weight: 900; color: var(--texto-suave); text-transform: uppercase; }
+.cal-dia { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 12px; font-size: 15px; font-weight: 700; color: var(--texto); }
+.cal-dia.cal-vazio { visibility: hidden; }
+.cal-dia.hoje { box-shadow: inset 0 0 0 2px var(--azul); font-weight: 900; }
+button.cal-dia { border: none; font: inherit; font-weight: 900; cursor: pointer; background: var(--amarelo); color: var(--marinho); }
+button.cal-dia:hover { background: #F0B400; transform: scale(1.05); }
+button.cal-dia.hoje { box-shadow: inset 0 0 0 3px var(--marinho); }
+.cal-rodape { margin: 0; font-size: 14px; color: var(--texto-suave); text-align: left !important; }
+.popup.agenda { --cor: var(--amarelo); }
+.cal-pop-data { margin: 0; font-size: 15px; font-weight: 800; color: #1C6FA3; }
+.cal-pop-data::first-letter { text-transform: uppercase; }
+.compromisso { align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.compromisso + .compromisso { border-top: 2px solid var(--borda); padding-top: 14px; margin-top: 8px; }
