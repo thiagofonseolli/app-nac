@@ -59,8 +59,62 @@ NAC.views.familia = {
     if (error) { this.renderLogin(/tentativas/i.test(error.message) ? error.message : 'Não foi possível entrar agora. Tente de novo.', codigo); return; }
     if (!data) { sessionStorage.removeItem(this.chave); this.renderLogin(automatico ? '' : 'Código não encontrado. Confira as letras e os números.', codigo); return; }
     sessionStorage.setItem(this.chave, codigo);
+    this.codigo = codigo;
     this.dados = data;
+    await this.carregarMensagens();
     this.renderPainel();
+  },
+
+  async carregarMensagens() {
+    const { data } = await (NAC.dbPublico || NAC.db).rpc('mensagens_da_familia', { p_codigo: this.codigo });
+    this.mensagens = Array.isArray(data) ? data : [];
+  },
+
+  dataHora(iso) {
+    const d = new Date(iso);
+    return d.toLocaleDateString('pt-BR') + ' às ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  },
+
+  /* Campo "Mensagem para o instrutor" e mensagens já enviadas */
+  htmlMensagem(turmas) {
+    const e = NAC.esc;
+    if (!turmas.length) return '';
+    const nomeTurma = (id) => (turmas.find(t => t.id === id) || {}).nome || '';
+    return `
+      <section class="adm-form fam-mensagem">
+        <h2>Mensagem para o instrutor</h2>
+        <form id="form-msg" novalidate>
+          ${turmas.length > 1 ? `<div class="adm-campo"><label for="msg-turma">Turma</label>
+            <select id="msg-turma">${turmas.map(t => `<option value="${e(t.id)}">${e(t.nome)}</option>`).join('')}</select></div>`
+            : `<input type="hidden" id="msg-turma" value="${e(turmas[0].id)}"><p class="dica">Vai para o instrutor da turma ${e(turmas[0].nome)}.</p>`}
+          <div class="adm-campo"><label for="msg-texto">Mensagem</label>
+            <textarea id="msg-texto" rows="4" maxlength="2000" placeholder="Escreva aqui um recado para o instrutor"></textarea></div>
+          <p class="adm-erro" role="alert"></p>
+          <div class="adm-form-acoes"><button class="botao familia" type="submit">Enviar mensagem</button></div>
+        </form>
+        ${this.mensagens && this.mensagens.length ? `
+          <h3>Mensagens enviadas</h3>
+          <ul class="fam-msgs">${this.mensagens.map(m => `
+            <li><div class="fam-msg-topo"><span>${e(this.dataHora(m.criado_em))}${turmas.length > 1 ? ' · ' + e(nomeTurma(m.turma_id)) : ''}</span>
+              <span class="fam-chip ${m.lida ? 'fam-ok' : 'fam-vazio'}">${m.lida ? 'Lida pelo instrutor' : 'Ainda não lida'}</span></div>
+              <p>${e(m.texto)}</p></li>`).join('')}</ul>` : ''}
+      </section>`;
+  },
+
+  ligarMensagem() {
+    const form = this.el.querySelector('#form-msg');
+    if (!form) return;
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const texto = form.querySelector('#msg-texto').value.trim(), erro = form.querySelector('.adm-erro'), b = form.querySelector('button');
+      if (!texto) { erro.textContent = 'Escreva a mensagem.'; return; }
+      b.disabled = true; b.textContent = 'Enviando…';
+      const { error } = await (NAC.dbPublico || NAC.db).rpc('enviar_mensagem_familia',
+        { p_codigo: this.codigo, p_turma: form.querySelector('#msg-turma').value, p_texto: texto });
+      if (error) { b.disabled = false; b.textContent = 'Enviar mensagem'; erro.textContent = 'Não foi possível enviar: ' + error.message; return; }
+      await this.carregarMensagens();
+      this.renderPainel('Mensagem enviada ao instrutor.');
+    });
   },
 
   chip(tipo, valor) {
@@ -70,7 +124,7 @@ NAC.views.familia = {
 
   dataBR(iso) { const [a, m, d] = String(iso).split('-'); return d ? `${d}/${m}/${a}` : iso; },
 
-  renderPainel() {
+  renderPainel(aviso) {
     const e = NAC.esc, d = this.dados;
     const turmas = d.turmas || [], aulas = d.aulas || [];
     const blocoTurma = (t) => {
@@ -107,9 +161,12 @@ NAC.views.familia = {
         </div>
         <button class="botao secundario" type="button" id="sair">Sair</button>
       </section>
-      ${turmas.length ? turmas.map(blocoTurma).join('') : '<section class="vazio"><p>O estudante ainda não está matriculado em nenhuma turma.</p></section>'}`;
+      ${aviso ? `<p class="adm-aviso" role="status">${e(aviso)}</p>` : ''}
+      ${turmas.length ? turmas.map(blocoTurma).join('') : '<section class="vazio"><p>O estudante ainda não está matriculado em nenhuma turma.</p></section>'}
+      ${this.htmlMensagem(turmas)}`;
+    this.ligarMensagem();
     this.el.querySelector('#sair').addEventListener('click', () => {
-      sessionStorage.removeItem(this.chave); this.dados = null; this.renderLogin();
+      sessionStorage.removeItem(this.chave); this.dados = null; this.codigo = null; this.mensagens = []; this.renderLogin();
     });
   }
 };
