@@ -210,7 +210,7 @@ h2 { margin: 0; font-size: 20px; font-weight: 900; }
 .membro-info p { margin: 4px 0 0; font-size: 15px; color: var(--texto-suave); line-height: 1.45; }
 .membro .avatar { width: 72px; height: 72px; overflow: hidden; }
 .membro .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.texto-livre { white-space: pre-line; max-width: 760px; }
+.texto-livre { white-space: pre-line; }
 
 /* Foto no painel */
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
@@ -226,3 +226,7 @@ h2 { margin: 0; font-size: 20px; font-weight: 900; }
 
 /* "O que é o NAC" (entre a data e "Nossas turmas") */
 .saudacao .sobre-nac { margin: 6px 0 14px; max-width: none; text-align: justify; hyphens: auto; font-size: 17px; line-height: 1.55; color: var(--texto); white-space: pre-line; }
+
+/* Textos corridos justificados na largura da grade */
+.saudacao p:not(.data), .membro-info p, .vazio p { text-align: justify; hyphens: auto; max-width: none; }
+.vazio p { align-self: stretch; }
