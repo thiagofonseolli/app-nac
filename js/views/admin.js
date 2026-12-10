@@ -183,7 +183,7 @@ NAC.views.admin = {
   renderPainel(aviso, erro) {
     const e = NAC.esc;
     const cad = this.cadastros[this.aba];
-    const lista = this.dados[this.aba];
+    const lista = this.dados[this.aba] || [];
     const form = this.editando && this.editando.tipo === this.aba;
     this.el.innerHTML = `
       <section class="saudacao adm-cabecalho">
@@ -199,12 +199,13 @@ NAC.views.admin = {
           <button type="button" role="tab" data-aba="${id}" aria-selected="${id === this.aba}">
             ${e(c.titulo)} <span class="contador">${this.dados[id].length}</span>
           </button>`).join('')}
+        <button type="button" role="tab" data-aba="aparencia" aria-selected="${this.aba === 'aparencia'}">Aparência do app</button>
       </nav>
 
       ${this.erroCarga || erro ? `<p class="adm-erro" role="alert">${e(erro || this.erroCarga)}</p>` : ''}
       ${aviso ? `<p class="adm-aviso" role="status">${e(aviso)}</p>` : ''}
 
-      ${form ? this.htmlForm(cad) : `
+      ${this.aba === 'aparencia' ? this.htmlAparencia() : form ? this.htmlForm(cad) : `
         ${this.aba === 'equipe' ? `
           <form class="adm-form" id="form-intro" novalidate>
             <h2>Textos da página inicial</h2>
@@ -223,6 +224,65 @@ NAC.views.admin = {
           : `<section class="vazio"><p>Nenhum ${e(cad.singular)} cadastrado ainda.</p></section>`}`}
     `;
     this.ligarEventos(cad);
+    if (this.aba === 'aparencia') this.ligarAparencia();
+  },
+
+  /* ---------- Aparência do app ---------- */
+  htmlAparencia() {
+    const e = NAC.esc, ap = NAC.aparencia;
+    NAC.textos = this.textos || {};
+    this.valoresAparencia = this.valoresAparencia || ap.ler();
+    const v = this.valoresAparencia;
+    return `
+      <section class="adm-form aparencia">
+        <h2>Aparência do app</h2>
+        <p class="dica">Escolha o tamanho dos elementos da página inicial. A prévia ao lado mostra como fica; nada muda para os visitantes até você salvar.</p>
+        <div class="aparencia-grade">
+          <div class="aparencia-controles">
+            ${ap.grupos.map(g => `
+              <div class="aparencia-item">
+                <label for="ap-${g.id}">${e(g.nome)} <output id="out-${g.id}">${v[g.id]}%</output></label>
+                <input type="range" id="ap-${g.id}" data-grupo="${g.id}" min="${ap.min}" max="${ap.max}" step="${ap.passo}" value="${v[g.id]}">
+              </div>`).join('')}
+            <div class="adm-form-acoes">
+              <button class="botao" type="button" id="ap-salvar">Salvar aparência</button>
+              <button class="botao secundario" type="button" id="ap-padrao">Restaurar padrão</button>
+            </div>
+          </div>
+          <div class="aparencia-previa">
+            <span class="dica">Prévia da página inicial</span>
+            <iframe id="ap-previa" title="Prévia da página inicial" src="?previa=1#/"></iframe>
+          </div>
+        </div>
+      </section>`;
+  },
+
+  ligarAparencia() {
+    const el = this.el, ap = NAC.aparencia;
+    const previa = el.querySelector('#ap-previa');
+    const aplicarPrevia = () => { try { ap.aplicar(this.valoresAparencia, previa.contentDocument); } catch (err) {} };
+    previa.addEventListener('load', aplicarPrevia);
+    el.querySelectorAll('[data-grupo]').forEach(r => r.addEventListener('input', () => {
+      this.valoresAparencia[r.dataset.grupo] = Number(r.value);
+      el.querySelector(`#out-${r.dataset.grupo}`).textContent = r.value + '%';
+      aplicarPrevia();
+    }));
+    el.querySelector('#ap-padrao').addEventListener('click', () => {
+      ap.grupos.forEach(g => {
+        this.valoresAparencia[g.id] = ap.padrao;
+        el.querySelector(`#ap-${g.id}`).value = ap.padrao;
+        el.querySelector(`#out-${g.id}`).textContent = ap.padrao + '%';
+      });
+      aplicarPrevia();
+    });
+    el.querySelector('#ap-salvar').addEventListener('click', async (ev) => {
+      const b = ev.currentTarget; b.disabled = true; b.textContent = 'Salvando…';
+      const valor = JSON.stringify(this.valoresAparencia);
+      const { error } = await NAC.db.from('textos').upsert({ chave: 'aparencia', valor, atualizado_em: new Date().toISOString() });
+      if (error) { this.renderPainel('', 'Não foi possível salvar a aparência: ' + error.message); return; }
+      this.textos = { ...(this.textos || {}), aparencia: valor };
+      this.renderPainel('Aparência salva. Já vale para todos na página inicial.');
+    });
   },
 
   htmlItem(cad, item) {
@@ -302,7 +362,7 @@ NAC.views.admin = {
       this.renderLogin();
     });
     el.querySelectorAll('[data-aba]').forEach(b => b.addEventListener('click', () => {
-      this.aba = b.dataset.aba; this.editando = null; this.renderPainel();
+      this.aba = b.dataset.aba; this.editando = null; this.valoresAparencia = null; this.renderPainel();
     }));
     const novo = el.querySelector('#novo');
     if (novo) novo.addEventListener('click', () => { this.editando = { tipo: this.aba, id: null }; this.renderPainel(); });
