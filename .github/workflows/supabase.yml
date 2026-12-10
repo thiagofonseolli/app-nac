@@ -1,0 +1,67 @@
+# Aplica no Supabase os scripts novos de supabase/*.sql, em ordem de nome.
+# Cada script roda uma vez só: os já aplicados ficam anotados na tabela
+# nac_controle.scripts_aplicados (fora da API pública do site).
+# Precisa do secret SUPABASE_ACCESS_TOKEN (token pessoal do Supabase).
+name: Atualizar banco (Supabase)
+
+on:
+  push:
+    branches: [main]
+    paths: ['supabase/*.sql', '.github/workflows/supabase.yml']
+  workflow_dispatch:
+
+concurrency: supabase
+
+jobs:
+  aplicar:
+    runs-on: ubuntu-latest
+    env:
+      PROJETO: rsqpknkkwnjvrewqvaqy
+      TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Aplicar scripts novos
+        run: |
+          set -euo pipefail
+          if [ -z "$TOKEN" ]; then
+            echo "::error::Falta o secret SUPABASE_ACCESS_TOKEN (Settings → Secrets and variables → Actions)."
+            exit 1
+          fi
+
+          sql() {  # roda SQL no banco pela API do Supabase e imprime a resposta (JSON)
+            local corpo resposta codigo
+            corpo=$(jq -Rs '{query: .}' <<< "$1")
+            resposta=$(curl -sS -w '\n%{http_code}' -X POST \
+              "https://api.supabase.com/v1/projects/$PROJETO/database/query" \
+              -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+              --data "$corpo")
+            codigo=$(tail -n1 <<< "$resposta")
+            resposta=$(sed '$d' <<< "$resposta")
+            if [ "${codigo:0:1}" != "2" ]; then
+              echo "::error::Supabase respondeu $codigo: $resposta"
+              return 1
+            fi
+            echo "$resposta"
+          }
+
+          sql "create schema if not exists nac_controle;
+               create table if not exists nac_controle.scripts_aplicados (
+                 nome text primary key, aplicado_em timestamptz not null default now());" > /dev/null
+
+          aplicados=$(sql "select nome from nac_controle.scripts_aplicados;" | jq -r '.[].nome')
+
+          novos=0
+          for arquivo in $(ls supabase/*.sql | sort); do
+            nome=$(basename "$arquivo")
+            if grep -qxF "$nome" <<< "$aplicados"; then
+              echo "✓ $nome (já aplicado)"
+              continue
+            fi
+            echo "→ aplicando $nome"
+            sql "$(cat "$arquivo")" > /dev/null
+            sql "insert into nac_controle.scripts_aplicados (nome) values ('$nome');" > /dev/null
+            echo "✓ $nome aplicado"
+            novos=$((novos + 1))
+          done
+          echo "Scripts novos aplicados: $novos"

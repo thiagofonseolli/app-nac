@@ -28,8 +28,10 @@ Acesse `#/admin` (link "Administração" no rodapé) e digite a senha. A senha n
 
 Configuração (uma vez):
 1. Supabase → Authentication → Users → Add user → Create new user: e-mail `admin@nac.app`, a senha escolhida, marque "Auto Confirm User".
-2. Supabase → SQL Editor → cole e rode `supabase/01-painel-admin.sql`.
-3. Para a página inicial pública, rode também `supabase/02-pagina-publica.sql` (libera para visitantes só nome, área, dias, horário e local das turmas).
-4. Rode `supabase/03-arte-e-cultura.sql` (une as áreas Arte e Cultura). Em banco novo não precisa: o 01 já cria assim.
+2. Crie um token em https://supabase.com/dashboard/account/tokens e guarde-o no GitHub em Settings → Secrets and variables → Actions → New repository secret, com o nome `SUPABASE_ACCESS_TOKEN`.
+
+## Banco de dados (automático)
+
+Os scripts ficam em `supabase/*.sql` e rodam em ordem de nome. A cada push na `main` que mexa neles, o GitHub Actions (`.github/workflows/supabase.yml`) aplica no Supabase só os que ainda não foram aplicados (anotados em `nac_controle.scripts_aplicados`). Para mudar o banco, crie um arquivo novo com o próximo número (ex.: `04-....sql`); não edite um script já aplicado, porque ele não roda de novo.
 
 Trocar a senha: Authentication → Users → admin@nac.app → Reset/Update password.

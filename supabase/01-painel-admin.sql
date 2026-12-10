@@ -1,6 +1,7 @@
 -- =========================================================
 -- App Rotina NAC · tabelas do painel de administração
--- Rode uma vez no Supabase: SQL Editor → New query → cole tudo → Run.
+-- Aplicado automaticamente pelo GitHub (.github/workflows/supabase.yml).
+-- Pode rodar de novo sem problema.
 -- Antes, crie o usuário admin em Authentication → Users → Add user
 -- (e-mail admin@nac.app, a senha fixa do painel, "Auto Confirm User" marcado).
 -- =========================================================
@@ -18,6 +19,7 @@ as $$
   select exists (select 1 from public.admins where user_id = (select auth.uid()));
 $$;
 
+drop policy if exists "admin lê a própria linha" on public.admins;
 create policy "admin lê a própria linha" on public.admins
   for select to authenticated using (user_id = (select auth.uid()));
 
@@ -73,12 +75,16 @@ alter table public.turmas      enable row level security;
 alter table public.alunos      enable row level security;
 alter table public.matriculas  enable row level security;
 
+drop policy if exists "admin gerencia instrutores" on public.instrutores;
 create policy "admin gerencia instrutores" on public.instrutores
   for all to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
+drop policy if exists "admin gerencia turmas" on public.turmas;
 create policy "admin gerencia turmas" on public.turmas
   for all to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
+drop policy if exists "admin gerencia alunos" on public.alunos;
 create policy "admin gerencia alunos" on public.alunos
   for all to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
+drop policy if exists "admin gerencia matriculas" on public.matriculas;
 create policy "admin gerencia matriculas" on public.matriculas
   for all to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
 

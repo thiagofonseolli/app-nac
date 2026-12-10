@@ -3,7 +3,7 @@
 -- Libera para qualquer visitante SÓ estes dados das turmas:
 -- nome, área, dias, horário e local. Alunos, instrutores e
 -- matrículas continuam visíveis apenas para o administrador.
--- Rode uma vez no Supabase: SQL Editor → New query → cole tudo → Run.
+-- Aplicado automaticamente pelo GitHub (.github/workflows/supabase.yml).
 -- =========================================================
 
 -- Só as colunas públicas (sem instrutor, sem alunos)
