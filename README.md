@@ -18,6 +18,8 @@ js/app.js           roteador (#/ e #/turma/<id>/<acao>)
 assets/logo-nac.png logo recortada da identidade visual
 ```
 
+Ao alterar CSS/JS, troque o `?v=...` em todos os links do `index.html` (ex.: `?v=20261210b`) para os navegadores baixarem a versão nova em vez da guardada em cache.
+
 Nova funcionalidade: crie `js/views/<nome>.js`, inclua o `<script>` em `index.html` e registre em `telas` no `js/app.js`.
 
 ## Painel de administração
