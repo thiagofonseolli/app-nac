@@ -195,3 +195,16 @@ h2 { margin: 0; font-size: 20px; font-weight: 900; }
 .cartao.estatico { cursor: default; }
 .cartao.estatico:hover { transform: none; box-shadow: none; }
 .adm-abas button[aria-pressed="true"] { background: var(--marinho); border-color: var(--marinho); color: #fff; }
+
+/* Nossa Equipe */
+.equipe-titulo { margin-top: 12px; }
+.grade-equipe { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.membro { --cor: var(--marinho); --cor-clara: var(--azul-claro); border: 2px solid var(--borda); border-radius: var(--raio); padding: 18px; display: flex; gap: 14px; align-items: flex-start; }
+.membro .avatar { flex: none; width: 56px; height: 56px; border-radius: 50%; background: var(--cor); color: #fff; font-size: 20px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+.membro.area-esporte { --cor: var(--azul); }
+.membro.area-arte_cultura { --cor: var(--amarelo); }
+.membro.area-arte_cultura .avatar { color: var(--marinho); }
+.membro-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.membro-info strong { font-size: 18px; font-weight: 900; }
+.membro-info .funcao { font-size: 15px; font-weight: 700; color: var(--texto-suave); }
+.membro-info p { margin: 4px 0 0; font-size: 15px; color: var(--texto-suave); line-height: 1.45; }

@@ -10,7 +10,7 @@ css/styles.css      cores da identidade visual (variáveis em :root) e estilos
 js/supabase.js      conexão com o Supabase (NAC.db)
 js/data.js          turmas e atalhos de exemplo
 js/store.js         turma selecionada (salva no navegador) e utilitários
-js/views/home.js    página inicial pública: turmas com área, dias, horário e local
+js/views/home.js    página inicial pública: turmas (área, dias, horário, local) e Nossa Equipe
 js/views/em-breve.js tela provisória das funcionalidades
 js/views/admin.js   painel de administração (#/admin): turmas, alunos, instrutores
 supabase/*.sql      scripts do banco (rodar no SQL Editor do Supabase)

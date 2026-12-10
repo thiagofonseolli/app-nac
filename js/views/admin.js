@@ -10,7 +10,7 @@ NAC.adminEmail = 'admin@nac.app';
 NAC.views.admin = {
   aba: 'turmas',
   editando: null,      // { tipo, id|null } do formulário aberto
-  dados: { instrutores: [], turmas: [], alunos: [] },
+  dados: { instrutores: [], turmas: [], alunos: [], equipe: [] },
 
   /* Campos de cada cadastro. "opcoes" devolve [{valor, texto}] para selects. */
   cadastros: {
@@ -59,6 +59,18 @@ NAC.views.admin = {
         const turmas = d.turmas.filter(t => t.instrutor_id === i.id).map(t => t.nome);
         return [i.telefone, i.email, turmas.join(', ') || 'Sem turma'];
       }
+    },
+    equipe: {
+      titulo: 'Equipe', singular: 'membro da equipe', tabela: 'equipe',
+      aviso: 'Estes dados aparecem para todos na página inicial, em "Nossa Equipe". Não coloque telefone ou e-mail pessoal.',
+      campos: [
+        { nome: 'nome', label: 'Nome', obrigatorio: true },
+        { nome: 'funcao', label: 'Função', dica: 'Ex.: Coordenação, Instrutor de futsal' },
+        { nome: 'area', label: 'Área', tipo: 'select', opcoes: () => NAC.views.admin.opcoesArea() },
+        { nome: 'ordem', label: 'Ordem na página', tipo: 'number', dica: '1 aparece primeiro' },
+        { nome: 'descricao', label: 'Apresentação', tipo: 'textarea' }
+      ],
+      resumo(m) { return [m.funcao, m.descricao && (m.descricao.length > 80 ? m.descricao.slice(0, 80) + '…' : m.descricao)]; }
     }
   },
 
@@ -129,15 +141,16 @@ NAC.views.admin = {
   /* ---------- Dados ---------- */
   async carregar() {
     const db = NAC.db;
-    const [i, t, a] = await Promise.all([
+    const [i, t, a, q] = await Promise.all([
       db.from('instrutores').select('*').order('nome'),
       db.from('turmas').select('*').order('nome'),
-      db.from('alunos').select('*, matriculas(turma_id)').order('nome')
+      db.from('alunos').select('*, matriculas(turma_id)').order('nome'),
+      db.from('equipe').select('*').order('ordem').order('nome')
     ]);
-    const erro = i.error || t.error || a.error;
+    const erro = i.error || t.error || a.error || q.error;
     this.erroCarga = erro ? 'Não foi possível carregar os dados: ' + erro.message : '';
     const norm = (lista) => (lista || []).map(x => ({ ...x, area: NAC.normArea(x.area) }));
-    this.dados = { instrutores: norm(i.data), turmas: norm(t.data), alunos: a.data || [] };
+    this.dados = { instrutores: norm(i.data), turmas: norm(t.data), alunos: a.data || [], equipe: q.data || [] };
   },
 
   /* ---------- Painel ---------- */
@@ -220,6 +233,7 @@ NAC.views.admin = {
     return `
       <form class="adm-form" id="form" novalidate>
         <h2>${this.editando.id ? 'Editar' : 'Novo'} ${e(cad.singular)}</h2>
+        ${cad.aviso ? `<p class="dica">${e(cad.aviso)}</p>` : ''}
         <div class="adm-campos">${cad.campos.map(campo).join('')}</div>
         <p class="adm-erro" role="alert"></p>
         <div class="adm-form-acoes">
@@ -234,7 +248,7 @@ NAC.views.admin = {
     el.querySelector('#sair').addEventListener('click', async () => {
       await NAC.db.auth.signOut();
       this.editando = null;
-      this.dados = { instrutores: [], turmas: [], alunos: [] };
+      this.dados = { instrutores: [], turmas: [], alunos: [], equipe: [] };
       this.renderLogin();
     });
     el.querySelectorAll('[data-aba]').forEach(b => b.addEventListener('click', () => {

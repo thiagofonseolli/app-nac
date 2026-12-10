@@ -9,7 +9,7 @@ NAC.views.home = {
   async render(el) {
     const e = NAC.esc;
     el.innerHTML = '<section class="saudacao"><p class="data">Carregando turmas…</p></section>';
-    await NAC.carregarTurmas();
+    await Promise.all([NAC.carregarTurmas(), NAC.carregarEquipe()]);
 
     el.innerHTML = `
       <section class="saudacao">
@@ -27,6 +27,13 @@ NAC.views.home = {
       : `<section class="vazio">
           <p>${NAC.turmasErro ? 'Não foi possível carregar as turmas agora. Tente recarregar a página.' : 'Nenhuma turma cadastrada ainda.'}</p>
         </section>`}
+
+      <section class="saudacao equipe-titulo">
+        <h2>Nossa Equipe</h2>
+        <p>Conheça as pessoas que fazem o NAC acontecer.</p>
+      </section>
+      ${NAC.equipe.length ? `<div class="grade-equipe">${NAC.equipe.map(m => this.htmlMembro(m)).join('')}</div>`
+        : '<section class="vazio"><p>Em breve, a apresentação da nossa equipe.</p></section>'}
     `;
     el.querySelectorAll('[data-area]').forEach(b => b.addEventListener('click', () => {
       this.filtro = b.dataset.area;
@@ -34,6 +41,22 @@ NAC.views.home = {
       this.renderGrade(el.querySelector('#grade'));
     }));
     this.renderGrade(el.querySelector('#grade'));
+  },
+
+  htmlMembro(m) {
+    const e = NAC.esc;
+    const iniciais = (m.nome.match(/\p{L}+/gu) || ['?']).map(p => p[0]).filter((_, i, a) => i === 0 || i === a.length - 1).join('').toUpperCase();
+    const area = NAC.areas[m.area];
+    return `
+      <article class="membro ${area ? `area-${e(m.area)}` : ''}">
+        <span class="avatar" aria-hidden="true">${e(iniciais)}</span>
+        <div class="membro-info">
+          <strong>${e(m.nome)}</strong>
+          ${m.funcao ? `<span class="funcao">${e(m.funcao)}</span>` : ''}
+          ${area ? `<span class="chip">${e(area.nome)}</span>` : ''}
+          ${m.descricao ? `<p>${e(m.descricao)}</p>` : ''}
+        </div>
+      </article>`;
   },
 
   renderGrade(grade) {
