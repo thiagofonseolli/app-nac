@@ -7,14 +7,16 @@ NAC.areas = {
   cultura: { nome: 'Cultura' }
 };
 
-/* Turmas: carregadas do Supabase (cadastradas no painel #/admin) por NAC.carregarTurmas() */
+/* Turmas: carregadas do Supabase (cadastradas no painel #/admin) por NAC.carregarTurmas().
+   Só campos públicos: visitantes podem ler nome, área, dias, horário e local
+   (supabase/02-pagina-publica.sql). Dados de alunos ficam só no painel. */
 NAC.turmas = [];
 
 NAC.carregarTurmas = async function () {
   if (!NAC.db) return NAC.turmas;
-  const { data, error } = await NAC.db.from('turmas').select('id, nome, area, dias, hora, local, matriculas(count)').eq('ativo', true).order('nome');
-  if (error || !data) return NAC.turmas;   // sem login ou sem permissão: lista vazia
-  NAC.turmas = data.map(t => ({ ...t, alunos: (t.matriculas && t.matriculas[0] && t.matriculas[0].count) || 0 }));
+  const { data, error } = await NAC.db.from('turmas').select('id, nome, area, dias, hora, local').order('nome');
+  NAC.turmasErro = error ? error.message : '';
+  if (!error && data) NAC.turmas = data;
   return NAC.turmas;
 };
 
