@@ -14,7 +14,7 @@ js/views/home.js    página inicial pública: turmas (área, dias, horário, loc
 js/views/em-breve.js tela provisória das funcionalidades
 js/views/admin.js   painel de administração (#/admin): turmas, alunos, instrutores, equipe
 js/views/admin-turma.js página da turma no painel (#/admin/turma/<id>): detalhes e aulas
-js/views/admin-aula.js  registro da aula: atividades A1, A2…, presença, valores maristas, socioemocional
+js/views/admin-aula.js  registro da aula: atividades A1, A2…, presença, socioemocional, observações
 supabase/*.sql      scripts do banco (rodar no SQL Editor do Supabase)
 js/app.js           roteador (#/ e #/turma/<id>/<acao>)
 assets/logo-nac.png logo recortada da identidade visual
