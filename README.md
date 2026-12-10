@@ -12,7 +12,8 @@ js/data.js          turmas e atalhos de exemplo
 js/store.js         turma selecionada (salva no navegador) e utilitários
 js/views/home.js    página inicial pública: turmas (área, dias, horário, local) e Nossa Equipe
 js/views/em-breve.js tela provisória das funcionalidades
-js/views/admin.js   painel de administração (#/admin): turmas, alunos, instrutores
+js/views/admin.js   painel de administração (#/admin): turmas, alunos, instrutores, equipe
+js/views/admin-turma.js página da turma no painel (#/admin/turma/<id>): detalhes e aulas
 supabase/*.sql      scripts do banco (rodar no SQL Editor do Supabase)
 js/app.js           roteador (#/ e #/turma/<id>/<acao>)
 assets/logo-nac.png logo recortada da identidade visual

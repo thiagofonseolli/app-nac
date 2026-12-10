@@ -255,3 +255,19 @@ button.membro:hover { transform: translateY(-2px); box-shadow: var(--sombra); }
 .codigo { font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; font-weight: 800; letter-spacing: .08em; color: var(--marinho); }
 button.codigo { background: var(--amarelo-claro); border: 1px solid var(--amarelo); border-radius: 8px; padding: 2px 8px; font-size: 14px; cursor: pointer; }
 button.codigo:hover { background: var(--amarelo); }
+
+/* Página da turma (admin) */
+.voltar { align-self: flex-start; font-weight: 800; text-decoration: none; font-size: 16px; }
+.voltar:hover { text-decoration: underline; }
+.adm-item-link { color: var(--marinho); text-decoration: none; font-size: 17px; }
+.adm-item-link strong { font-weight: 900; }
+.adm-item-link span { color: var(--azul); font-weight: 900; }
+.adm-item-link:hover strong { text-decoration: underline; color: var(--azul); }
+.lancar-aula { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.lancar-aula label { font-weight: 800; }
+.lancar-aula input { min-height: 48px; border: 2px solid var(--borda); border-radius: 12px; padding: 0 12px; font-size: 16px; color: var(--marinho); }
+.grade-aulas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+.aula { position: relative; border: 2px solid var(--borda); border-left: 8px solid var(--azul); border-radius: 16px; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; }
+.aula-num { font-size: 20px; font-weight: 900; }
+.aula-data { font-size: 15px; font-weight: 700; color: var(--texto-suave); }
+.aula-excluir { align-self: flex-start; margin: 6px 0 0 -10px; font-size: 14px; min-height: 32px; }
