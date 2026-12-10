@@ -72,23 +72,12 @@ NAC.views.home = {
     if (!m) return;
     const e = NAC.esc;
     const area = NAC.areas[m.area];
-    let d = document.getElementById('popup-membro');
-    if (!d) {
-      d = Object.assign(document.createElement('dialog'), { id: 'popup-membro', className: 'popup' });
-      document.body.appendChild(d);
-      d.addEventListener('click', (ev) => { if (ev.target === d || ev.target.closest('[data-fechar]')) d.close(); });
-    }
-    d.className = `popup ${area ? `area-${m.area}` : ''}`;
-    d.innerHTML = `
-      <button type="button" class="popup-fechar" data-fechar aria-label="Fechar">×</button>
-      <div class="popup-corpo">
+    this.popup(area ? `area-${m.area}` : '', `
         ${this.avatar(m, 'avatar grande')}
         <h2>${e(m.nome)}</h2>
         ${m.funcao ? `<p class="funcao">${e(m.funcao)}</p>` : ''}
         ${area ? `<span class="chip">${e(area.nome)}</span>` : ''}
-        ${m.descricao ? `<p class="popup-texto">${e(m.descricao)}</p>` : ''}
-      </div>`;
-    d.showModal();
+        ${m.descricao ? `<p class="popup-texto">${e(m.descricao)}</p>` : ''}`);
   },
 
   renderGrade(grade) {
@@ -96,15 +85,40 @@ NAC.views.home = {
     const e = NAC.esc;
     const lista = NAC.turmas.filter(t => !this.filtro || t.area === this.filtro);
     grade.innerHTML = lista.length ? lista.map(t => `
-      <article class="cartao estatico area-${e(t.area)}">
+      <button type="button" class="cartao turma-botao area-${e(t.area)}" data-turma="${e(t.id)}" aria-haspopup="dialog">
         <span class="faixa" aria-hidden="true"></span>
-        <span class="corpo">
-          <span class="chip">${e((NAC.areas[t.area] || {}).nome || '')}</span>
-          <span class="nome">${e(t.nome)}</span>
-          <span class="linha">${e([t.dias, t.hora].filter(Boolean).join(' · ') || 'Horário a definir')}</span>
-          <span class="linha menor">${e(t.local || 'Local a definir')}</span>
-        </span>
-      </article>`).join('')
+        <span class="corpo"><span class="nome">${e(t.nome)}</span></span>
+      </button>`).join('')
       : '<p class="dica">Nenhuma turma nesta área.</p>';
+    grade.querySelectorAll('[data-turma]').forEach(b => b.addEventListener('click', () => this.abrirTurma(b.dataset.turma)));
+  },
+
+  /* Popup único da página inicial (turmas e equipe) */
+  popup(classe, html) {
+    let d = document.getElementById('popup-membro');
+    if (!d) {
+      d = Object.assign(document.createElement('dialog'), { id: 'popup-membro', className: 'popup' });
+      document.body.appendChild(d);
+      d.addEventListener('click', (ev) => { if (ev.target === d || ev.target.closest('[data-fechar]')) d.close(); });
+    }
+    d.className = `popup ${classe}`;
+    d.innerHTML = `<button type="button" class="popup-fechar" data-fechar aria-label="Fechar">×</button><div class="popup-corpo">${html}</div>`;
+    d.showModal();
+  },
+
+  abrirTurma(id) {
+    const t = NAC.turmas.find(x => x.id === id);
+    if (!t) return;
+    const e = NAC.esc;
+    const area = NAC.areas[t.area];
+    const item = (rotulo, valor) => `<div class="info-item"><dt>${e(rotulo)}</dt><dd>${e(valor)}</dd></div>`;
+    this.popup(area ? `area-${t.area}` : '', `
+      ${area ? `<span class="chip">${e(area.nome)}</span>` : ''}
+      <h2>${e(t.nome)}</h2>
+      <dl class="info-turma">
+        ${item('Horário', [t.dias, t.hora].filter(Boolean).join(' · ') || 'A definir')}
+        ${item('Local', t.local || 'A definir')}
+        ${item('Instrutor', t.instrutor || 'A definir')}
+      </dl>`);
   }
 };

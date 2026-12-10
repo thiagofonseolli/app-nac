@@ -10,8 +10,8 @@ NAC.areas = {
 NAC.normArea = (a) => (a === 'arte' || a === 'cultura') ? 'arte_cultura' : a;
 
 /* Turmas: carregadas do Supabase (cadastradas no painel #/admin) por NAC.carregarTurmas().
-   Só campos públicos: visitantes podem ler nome, área, dias, horário e local
-   (supabase/02-pagina-publica.sql). Dados de alunos ficam só no painel. */
+   Só campos públicos: visitantes podem ler nome, área, dias, horário, local e o
+   nome do instrutor (supabase/02 e 11). Dados de alunos ficam só no painel. */
 NAC.turmas = [];
 
 NAC.carregarTurmas = async function () {
@@ -19,6 +19,15 @@ NAC.carregarTurmas = async function () {
   const { data, error } = await NAC.db.from('turmas').select('id, nome, area, dias, hora, local').order('nome');
   NAC.turmasErro = error ? error.message : '';
   if (!error && data) NAC.turmas = data.map(t => ({ ...t, area: NAC.normArea(t.area) }));
+  // Nome do instrutor (se a regra pública ainda não existir, a página segue sem ele)
+  const ref = await NAC.db.from('turmas').select('id, instrutor_id');
+  const ids = [...new Set((ref.data || []).map(r => r.instrutor_id).filter(Boolean))];
+  if (ids.length) {
+    const inst = await NAC.db.from('instrutores').select('id, nome').in('id', ids);
+    const nomes = Object.fromEntries((inst.data || []).map(i => [i.id, i.nome]));
+    const porTurma = Object.fromEntries((ref.data || []).map(r => [r.id, nomes[r.instrutor_id] || '']));
+    NAC.turmas.forEach(t => { t.instrutor = porTurma[t.id] || ''; });
+  }
   return NAC.turmas;
 };
 

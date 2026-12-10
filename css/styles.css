@@ -325,3 +325,12 @@ button.codigo:hover { background: var(--amarelo); }
 .tabela-aula .seg button { min-height: 36px; min-width: 40px; padding: 0 10px; flex: none; font-size: 13px; }
 .tabela-aula textarea { width: 100%; min-height: 38px; border: 2px solid var(--borda); border-radius: 10px; padding: 7px 10px; font-size: 14px; color: var(--marinho); resize: vertical; font-family: inherit; }
 .tabela-aula textarea:focus { border-color: var(--azul); outline: none; }
+
+/* Turmas na página inicial: só o nome; detalhes no popup */
+button.turma-botao { width: 100%; font: inherit; }
+.turma-botao .corpo { padding: 20px 18px 22px; }
+.turma-botao .nome { font-size: 19px; }
+.info-turma { margin: 12px 0 0; display: flex; flex-direction: column; gap: 10px; align-self: stretch; text-align: left; }
+.info-item { border: 2px solid var(--borda); border-radius: 14px; padding: 10px 14px; }
+.info-item dt { font-size: 13px; font-weight: 800; color: var(--texto-suave); text-transform: uppercase; letter-spacing: .04em; }
+.info-item dd { margin: 2px 0 0; font-size: 17px; font-weight: 800; }
