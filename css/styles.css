@@ -410,3 +410,19 @@ body.previa [data-el].el-selecionado { outline: 3px solid var(--amarelo); }
   .aparencia-colunas { grid-template-columns: 1fr; }
   .aparencia-previa iframe { height: 640px; }
 }
+
+/* Ícone azul (área do instrutor) ao lado do amarelo (administração) */
+.acessos { display: flex; gap: 10px; }
+.perfil.instrutor { background: #1E90D2; }
+.perfil.instrutor svg { stroke: #fff; }
+.adm-acesso { flex-basis: 100%; display: flex; flex-direction: column; gap: 12px; border-top: 2px solid var(--borda); padding-top: 14px; margin-top: 4px; }
+.ac-senha-linha { display: flex; gap: 8px; flex-wrap: wrap; }
+.ac-senha-linha input { flex: 1; min-width: 180px; font-family: ui-monospace, monospace; letter-spacing: .04em; }
+.ac-senha-linha .botao { min-height: 44px; font-size: 15px; }
+.acesso-linha { font-size: 14px; }
+.botao.azul { background: #1E90D2; }
+.trocar-senha summary { font-weight: 800; cursor: pointer; }
+.trocar-senha[open] summary { margin-bottom: 8px; }
+.adm-campos-senha { display: flex; flex-direction: column; gap: 14px; }
+a.turma-botao { text-decoration: none; color: inherit; }
+a.turma-botao .linha { display: block; }

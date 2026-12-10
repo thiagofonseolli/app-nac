@@ -15,15 +15,15 @@ NAC.normArea = (a) => (a === 'arte' || a === 'cultura') ? 'arte_cultura' : a;
 NAC.turmas = [];
 
 NAC.carregarTurmas = async function () {
-  if (!NAC.db) return NAC.turmas;
-  const { data, error } = await NAC.db.from('turmas').select('id, nome, area, dias, hora, local').order('nome');
+  if (!NAC.dbPublico) return NAC.turmas;
+  const { data, error } = await NAC.dbPublico.from('turmas').select('id, nome, area, dias, hora, local').order('nome');
   NAC.turmasErro = error ? error.message : '';
   if (!error && data) NAC.turmas = data.map(t => ({ ...t, area: NAC.normArea(t.area) }));
   // Nome do instrutor (se a regra pública ainda não existir, a página segue sem ele)
-  const ref = await NAC.db.from('turmas').select('id, instrutor_id');
+  const ref = await NAC.dbPublico.from('turmas').select('id, instrutor_id');
   const ids = [...new Set((ref.data || []).map(r => r.instrutor_id).filter(Boolean))];
   if (ids.length) {
-    const inst = await NAC.db.from('instrutores').select('id, nome').in('id', ids);
+    const inst = await NAC.dbPublico.from('instrutores').select('id, nome').in('id', ids);
     const nomes = Object.fromEntries((inst.data || []).map(i => [i.id, i.nome]));
     const porTurma = Object.fromEntries((ref.data || []).map(r => [r.id, nomes[r.instrutor_id] || '']));
     NAC.turmas.forEach(t => { t.instrutor = porTurma[t.id] || ''; });
@@ -34,8 +34,8 @@ NAC.carregarTurmas = async function () {
 /* Equipe NAC (seção "Nossa Equipe"): só dados públicos, sem contato pessoal. */
 NAC.equipe = [];
 NAC.carregarEquipe = async function () {
-  if (!NAC.db) return NAC.equipe;
-  const { data, error } = await NAC.db.from('equipe').select('id, nome, funcao, area, descricao, ordem, foto_url').order('ordem').order('nome');
+  if (!NAC.dbPublico) return NAC.equipe;
+  const { data, error } = await NAC.dbPublico.from('equipe').select('id, nome, funcao, area, descricao, ordem, foto_url').order('ordem').order('nome');
   if (!error && data) NAC.equipe = data;
   return NAC.equipe;
 };
@@ -48,8 +48,8 @@ NAC.sobrePadrao = 'O NAC, Núcleo de Atividades Complementares do Colégio Maris
 /* Agenda NAC: compromissos públicos do calendário (supabase/13-agenda.sql) */
 NAC.agenda = [];
 NAC.carregarAgenda = async function () {
-  if (!NAC.db) return NAC.agenda;
-  const { data, error } = await NAC.db.from('agenda').select('id, data, titulo, horario, local, descricao').order('data');
+  if (!NAC.dbPublico) return NAC.agenda;
+  const { data, error } = await NAC.dbPublico.from('agenda').select('id, data, titulo, horario, local, descricao').order('data');
   if (!error && data) NAC.agenda = data;
   return NAC.agenda;
 };
@@ -57,8 +57,8 @@ NAC.carregarAgenda = async function () {
 /* Textos editáveis no painel (nac_sobre = ao lado da logo, equipe_intro = topo de Nossa Equipe) */
 NAC.textos = {};
 NAC.carregarTextos = async function () {
-  if (!NAC.db) return NAC.textos;
-  const { data, error } = await NAC.db.from('textos').select('chave, valor');
+  if (!NAC.dbPublico) return NAC.textos;
+  const { data, error } = await NAC.dbPublico.from('textos').select('chave, valor');
   if (!error && data) NAC.textos = Object.fromEntries(data.map(x => [x.chave, x.valor]));
   return NAC.textos;
 };

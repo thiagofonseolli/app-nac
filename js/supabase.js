@@ -13,3 +13,10 @@ NAC.supabaseConfig = {
 NAC.db = (window.supabase && window.supabase.createClient)
   ? window.supabase.createClient(NAC.supabaseConfig.url, NAC.supabaseConfig.chave)
   : null;
+
+/* NAC.dbPublico lê só o que é público (página inicial), sempre como visitante,
+   mesmo com alguém logado no painel ou na área do instrutor. Não guarda sessão. */
+NAC.dbPublico = (window.supabase && window.supabase.createClient)
+  ? window.supabase.createClient(NAC.supabaseConfig.url, NAC.supabaseConfig.chave,
+      { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'nac-publico' } })
+  : null;

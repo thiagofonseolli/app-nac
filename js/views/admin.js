@@ -422,14 +422,68 @@ NAC.views.admin = {
           ${cad.tabela === 'turmas'
             ? `<a class="adm-item-link" href="#/admin/turma/${e(item.id)}"><strong>${e(item.nome)}</strong> <span aria-hidden="true">›</span></a>`
             : `<strong>${e(item.nome ?? item.titulo)}</strong>`}
+          ${cad.tabela === 'instrutores' ? `<span class="acesso-linha">Área do instrutor: ${item.user_id
+            ? `<b>acesso ativo</b> (${e(item.acesso_email || '')})` : 'sem acesso'}</span>` : ''}
           ${item.codigo ? `<span class="codigo-linha">Código da família: <button type="button" class="codigo" data-copiar="${e(item.codigo)}" title="Copiar código">${e(item.codigo)}</button></span>` : ''}
           <span>${linhas.map(e).join(' · ')}</span>
         </div>
         <div class="adm-item-acoes">
+          ${cad.tabela === 'instrutores' ? `<button type="button" class="link" data-acesso="${e(item.id)}">${item.user_id ? 'Alterar acesso' : 'Criar acesso'}</button>` : ''}
           <button type="button" class="link" data-editar="${e(item.id)}">Editar</button>
           <button type="button" class="link perigo" data-excluir="${e(item.id)}">Excluir</button>
         </div>
+        ${cad.tabela === 'instrutores' && this.acessoAberto === item.id ? this.htmlAcesso(item) : ''}
       </li>`;
+  },
+
+  /* Login do instrutor na área #/instrutor (criado pela função definir_acesso_instrutor) */
+  htmlAcesso(i) {
+    const e = NAC.esc;
+    return `
+      <form class="adm-acesso" id="form-acesso" data-instrutor="${e(i.id)}" novalidate>
+        <p class="dica">O instrutor entra pelo ícone azul no topo do app, com este e-mail e esta senha, e só vê as turmas atribuídas a ele.${i.user_id ? ' Para trocar a senha, digite uma nova.' : ''}</p>
+        <div class="adm-campo"><label for="ac-email">E-mail de acesso</label>
+          <input id="ac-email" type="email" autocomplete="off" value="${e(i.acesso_email || i.email || '')}" required></div>
+        <div class="adm-campo"><label for="ac-senha">${i.user_id ? 'Nova senha' : 'Senha'} (mínimo 8 caracteres)</label>
+          <div class="ac-senha-linha"><input id="ac-senha" type="text" autocomplete="off" spellcheck="false" minlength="8" required>
+          <button type="button" class="botao secundario" id="ac-gerar">Gerar senha</button></div></div>
+        <div class="adm-form-acoes">
+          <button class="botao" type="submit">${i.user_id ? 'Salvar acesso' : 'Criar acesso'}</button>
+          <button class="botao secundario" type="button" id="ac-cancelar">Cancelar</button>
+          ${i.user_id ? '<button class="link perigo" type="button" id="ac-remover">Remover acesso</button>' : ''}
+        </div>
+      </form>`;
+  },
+
+  ligarAcesso(form) {
+    const id = form.dataset.instrutor;
+    form.querySelector('#ac-email').focus();
+    form.querySelector('#ac-gerar').addEventListener('click', () => {
+      const letras = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789';
+      const n = crypto.getRandomValues(new Uint32Array(10));
+      form.querySelector('#ac-senha').value = Array.from(n, x => letras[x % letras.length]).join('');
+    });
+    form.querySelector('#ac-cancelar').addEventListener('click', () => { this.acessoAberto = null; this.renderPainel(); });
+    const rem = form.querySelector('#ac-remover');
+    if (rem) rem.addEventListener('click', async () => {
+      if (!rem.classList.contains('confirmar')) { rem.classList.add('confirmar'); rem.textContent = 'Confirmar remoção?'; return; }
+      rem.disabled = true;
+      const { error } = await NAC.db.rpc('remover_acesso_instrutor', { p_instrutor: id });
+      this.acessoAberto = null; await this.carregar();
+      this.renderPainel(error ? '' : 'Acesso removido. O instrutor não entra mais na área do instrutor.', error ? 'Não foi possível remover: ' + error.message : '');
+    });
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const email = form.querySelector('#ac-email').value.trim().toLowerCase(), senha = form.querySelector('#ac-senha').value;
+      const erro = (m) => { let p = form.querySelector('.adm-erro'); if (!p) { p = document.createElement('p'); p.className = 'adm-erro'; p.setAttribute('role', 'alert'); form.querySelector('.adm-form-acoes').before(p); } p.textContent = m; };
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { erro('Digite um e-mail válido.'); return; }
+      if (senha.length < 8) { erro('A senha precisa ter pelo menos 8 caracteres.'); return; }
+      const b = form.querySelector('button[type=submit]'); b.disabled = true; b.textContent = 'Salvando…';
+      const { error } = await NAC.db.rpc('definir_acesso_instrutor', { p_instrutor: id, p_email: email, p_senha: senha });
+      if (error) { b.disabled = false; b.textContent = 'Tentar de novo'; erro('Não foi possível salvar o acesso: ' + error.message); return; }
+      this.acessoAberto = null; await this.carregar();
+      this.renderPainel(`Acesso salvo. Passe ao instrutor o e-mail ${email} e a senha ${senha}. Ele entra pelo ícone azul no topo do app.`);
+    });
   },
 
   htmlForm(cad) {
@@ -488,7 +542,7 @@ NAC.views.admin = {
       this.renderLogin();
     });
     el.querySelectorAll('[data-aba]').forEach(b => b.addEventListener('click', () => {
-      this.aba = b.dataset.aba; this.editando = null; this.cfgAparencia = null; this.renderPainel();
+      this.aba = b.dataset.aba; this.editando = null; this.cfgAparencia = null; this.acessoAberto = null; this.renderPainel();
     }));
     const novo = el.querySelector('#novo');
     if (novo) novo.addEventListener('click', () => { this.editando = { tipo: this.aba, id: null }; this.renderPainel(); });
@@ -519,6 +573,11 @@ NAC.views.admin = {
         if (foto.files[0]) prev.innerHTML = `<img src="${URL.createObjectURL(foto.files[0])}" alt="">`;
       });
     }
+    el.querySelectorAll('[data-acesso]').forEach(b => b.addEventListener('click', () => {
+      this.acessoAberto = this.acessoAberto === b.dataset.acesso ? null : b.dataset.acesso; this.renderPainel();
+    }));
+    const fa = el.querySelector('#form-acesso');
+    if (fa) this.ligarAcesso(fa);
     el.querySelectorAll('[data-copiar]').forEach(b => b.addEventListener('click', async () => {
       const codigo = b.dataset.copiar;
       try { await navigator.clipboard.writeText(codigo); b.textContent = 'Copiado!'; }
