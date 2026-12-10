@@ -19,8 +19,9 @@ NAC.views.adminAula = {
     ['socioemocional', 'Habilidades socioemocionais']
   ],
 
-  async render(el, turmaId, aulaId) {
+  async render(el, turmaId, aulaId, ctx) {
     this.el = el; this.turmaId = turmaId; this.aulaId = aulaId;
+    this.ctx = ctx || NAC.views.adminTurma.ctxPadrao();
     el.innerHTML = '<section class="saudacao"><p class="data">Carregando aula…</p></section>';
     await this.carregar();
     this.desenhar();
@@ -60,9 +61,9 @@ NAC.views.adminAula = {
 
   desenhar(aviso, erro) {
     const e = NAC.esc;
-    const adm = NAC.views.admin;
+    const adm = this.ctx;
     const t = adm.dados.turmas.find(x => x.id === this.turmaId);
-    const voltar = `<a class="voltar" href="#/admin/turma/${e(this.turmaId)}">‹ Voltar à turma</a>`;
+    const voltar = `<a class="voltar" href="${adm.base}/turma/${e(this.turmaId)}">‹ Voltar à turma</a>`;
     if (!t || !this.aula) {
       this.el.innerHTML = `${voltar}<section class="vazio"><p>Aula não encontrada.</p></section>`;
       return;
@@ -131,7 +132,7 @@ NAC.views.adminAula = {
             </tbody>
           </table>
         </div>`
-        : '<section class="vazio"><p>Nenhum aluno matriculado nesta turma. Matricule alunos na aba Alunos do painel.</p></section>'}
+        : `<section class="vazio"><p>Nenhum aluno matriculado nesta turma. ${e(adm.semAlunos)}</p></section>`}
     `;
     this.ligar();
   },

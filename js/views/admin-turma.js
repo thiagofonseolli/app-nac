@@ -5,9 +5,13 @@ window.NAC = window.NAC || {};
 NAC.views = NAC.views || {};
 
 NAC.views.adminTurma = {
-  async render(el, turmaId) {
+  /* ctx: de onde a página é aberta. Painel (#/admin) ou área do instrutor (#/instrutor). */
+  ctxPadrao() { return { base: '#/admin', dados: NAC.views.admin.dados, voltar: '‹ Voltar ao painel', semAlunos: 'Matricule alunos na aba Alunos do painel.' }; },
+
+  async render(el, turmaId, ctx) {
     this.el = el;
     this.turmaId = turmaId;
+    this.ctx = ctx || this.ctxPadrao();
     await this.carregar();
     this.desenhar();
   },
@@ -31,11 +35,11 @@ NAC.views.adminTurma = {
 
   desenhar(aviso, erro) {
     const e = NAC.esc;
-    const adm = NAC.views.admin;
+    const adm = this.ctx, base = adm.base;
     const t = adm.dados.turmas.find(x => x.id === this.turmaId);
     if (!t) {
       this.el.innerHTML = `
-        <a class="voltar" href="#/admin">‹ Voltar ao painel</a>
+        <a class="voltar" href="${base}">${e(adm.voltar)}</a>
         <section class="vazio"><p>Turma não encontrada.</p></section>`;
       return;
     }
@@ -43,7 +47,7 @@ NAC.views.adminTurma = {
     const alunos = adm.dados.alunos.filter(a => a.matriculas.some(m => m.turma_id === t.id));
     const area = NAC.areas[t.area];
     this.el.innerHTML = `
-      <a class="voltar" href="#/admin">‹ Voltar ao painel</a>
+      <a class="voltar" href="${base}">${e(adm.voltar)}</a>
       <section class="saudacao">
         ${area ? `<span class="chip area-${e(t.area)}">${e(area.nome)}</span>` : ''}
         <h1>${e(t.nome)}</h1>
@@ -66,7 +70,7 @@ NAC.views.adminTurma = {
         <ul class="grade-aulas">
           ${this.aulas.map((a, i) => `
             <li class="aula">
-              <a class="aula-link" href="#/admin/turma/${e(this.turmaId)}/aula/${e(a.id)}">
+              <a class="aula-link" href="${base}/turma/${e(this.turmaId)}/aula/${e(a.id)}">
                 <span class="aula-num">Aula ${i + 1}</span>
                 <span class="aula-data">${e(this.dataBR(a.data))}</span>
               </a>
@@ -83,7 +87,7 @@ NAC.views.adminTurma = {
       const botao = ev.target.querySelector('button'); botao.disabled = true; botao.textContent = 'Lançando…';
       const { data: nova, error } = await NAC.db.from('aulas').insert({ turma_id: this.turmaId, data }).select('id').single();
       if (error) { await this.carregar(); this.desenhar('', 'Não foi possível lançar a aula: ' + error.message); return; }
-      location.hash = `#/admin/turma/${this.turmaId}/aula/${nova.id}`;   // abre o registro da aula
+      location.hash = `${this.ctx.base}/turma/${this.turmaId}/aula/${nova.id}`;   // abre o registro da aula
     });
 
     // Excluir pede confirmação no próprio botão (2º clique confirma)

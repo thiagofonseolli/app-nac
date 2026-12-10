@@ -4,6 +4,7 @@
      #/admin                     → painel de administração (senha)
      #/admin/turma/<turmaId>     → detalhes da turma e aulas (admin)
      #/admin/turma/<t>/aula/<a>  → registro da aula: atividades, presença e avaliações (admin)
+     #/instrutor[/turma/<t>[/aula/<a>]] → área do instrutor (só as turmas dele)
    Para criar uma funcionalidade: crie js/views/<nome>.js e registre em "telas". */
 (function () {
   const el = document.getElementById('conteudo');
@@ -21,6 +22,8 @@
     const partes = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
     if (partes[0] === 'admin') {
       NAC.views.admin.render(el, { turmaId: partes[1] === 'turma' ? partes[2] : null, aulaId: partes[3] === 'aula' ? partes[4] : null });
+    } else if (partes[0] === 'instrutor') {
+      NAC.views.instrutor.render(el, { turmaId: partes[1] === 'turma' ? partes[2] : null, aulaId: partes[3] === 'aula' ? partes[4] : null });
     } else if (partes[0] === 'turma' && partes[1]) {
       const turma = NAC.store.getTurma(partes[1]);
       const acao = NAC.acoes.find(a => a.id === partes[2]);

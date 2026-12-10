@@ -1,0 +1,168 @@
+/* Área do instrutor (#/instrutor): cada instrutor entra com o próprio e-mail e
+   senha (criados pelo administrador na aba Instrutores) e vê só as turmas dele.
+   A página da turma e o registro da aula são os mesmos do painel
+   (admin-turma.js e admin-aula.js), abertos com o endereço #/instrutor/...
+   Quem garante que ele só mexe nas próprias turmas são as regras do banco
+   (supabase/14-area-instrutor.sql), não esta tela. */
+window.NAC = window.NAC || {};
+NAC.views = NAC.views || {};
+
+NAC.views.instrutor = {
+  dados: { instrutores: [], turmas: [], alunos: [] },
+
+  async render(el, opts = {}) {
+    this.el = el; this.opts = opts;
+    if (!NAC.db) { this.renderErro('Não foi possível conectar ao banco de dados. Verifique a internet e recarregue a página.'); return; }
+    el.innerHTML = '<section class="saudacao"><p class="data">Carregando…</p></section>';
+    const { data } = await NAC.db.auth.getSession();
+    if (!data.session) { this.renderLogin(); return; }
+    const id = await this.meuId();
+    if (!id) {
+      const admin = await NAC.views.admin.ehAdmin();
+      this.renderOutraConta(admin);
+      return;
+    }
+    await this.carregar(id);
+    this.abrir();
+  },
+
+  async meuId() {
+    const { data, error } = await NAC.db.rpc('meu_instrutor_id');
+    return error ? null : data;
+  },
+
+  ctx() {
+    return { base: '#/instrutor', dados: this.dados, voltar: '‹ Minhas turmas', semAlunos: 'Peça à coordenação para matricular os alunos.' };
+  },
+
+  abrir() {
+    const o = this.opts || {};
+    if (o.turmaId && o.aulaId) NAC.views.adminAula.render(this.el, o.turmaId, o.aulaId, this.ctx());
+    else if (o.turmaId) NAC.views.adminTurma.render(this.el, o.turmaId, this.ctx());
+    else this.renderPainel();
+  },
+
+  async carregar(id) {
+    const db = NAC.db;
+    const [i, t, a] = await Promise.all([
+      db.from('instrutores').select('id, nome, area').eq('id', id),
+      db.from('turmas').select('*').eq('instrutor_id', id).order('nome'),
+      db.from('alunos').select('id, nome, matriculas(turma_id)').order('nome')
+    ]);
+    const erro = i.error || t.error || a.error;
+    this.erroCarga = erro ? 'Não foi possível carregar suas turmas: ' + erro.message : '';
+    const norm = (lista) => (lista || []).map(x => ({ ...x, area: NAC.normArea(x.area) }));
+    this.dados = { instrutores: norm(i.data), turmas: norm(t.data), alunos: a.data || [] };
+    this.eu = this.dados.instrutores[0] || { nome: '' };
+  },
+
+  renderErro(msg) {
+    this.el.innerHTML = `
+      <section class="saudacao"><h1>Área do instrutor</h1></section>
+      <section class="vazio"><p>${NAC.esc(msg)}</p><a class="botao" href="#/">Voltar ao início</a></section>`;
+  },
+
+  /* Logado com uma conta que não é de instrutor (ex.: o administrador) */
+  renderOutraConta(admin) {
+    this.el.innerHTML = `
+      <section class="saudacao">
+        <p class="data">Área do instrutor</p>
+        <h1>Entrar como instrutor</h1>
+      </section>
+      <section class="vazio">
+        <p>${admin ? 'Você está conectado como administrador. Para entrar como instrutor, saia primeiro.'
+          : 'Este acesso não está ligado a nenhum instrutor. Fale com a coordenação do NAC.'}</p>
+        <div class="adm-form-acoes">
+          <button class="botao" type="button" id="sair">Sair</button>
+          ${admin ? '<a class="botao secundario" href="#/admin">Ir para o painel</a>' : ''}
+        </div>
+      </section>`;
+    this.el.querySelector('#sair').addEventListener('click', async () => { await NAC.db.auth.signOut(); this.renderLogin(); });
+  },
+
+  renderLogin(erro, email = '') {
+    const e = NAC.esc;
+    this.el.innerHTML = `
+      <section class="saudacao">
+        <p class="data">Área do instrutor</p>
+        <h1>Minhas turmas</h1>
+        <p>Entre com o e-mail e a senha que a coordenação do NAC criou para você.</p>
+      </section>
+      <form class="adm-login" id="login" novalidate>
+        <label for="email">E-mail</label>
+        <input id="email" type="email" autocomplete="username" value="${e(email)}" required>
+        <label for="senha">Senha</label>
+        <input id="senha" type="password" autocomplete="current-password" required>
+        <p class="adm-erro" role="alert">${erro ? e(erro) : ''}</p>
+        <button class="botao azul" type="submit">Entrar</button>
+      </form>`;
+    const form = this.el.querySelector('#login');
+    (email ? form.querySelector('#senha') : form.querySelector('#email')).focus();
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const em = form.querySelector('#email').value.trim().toLowerCase(), senha = form.querySelector('#senha').value;
+      if (!em || !senha) { this.renderLogin('Digite o e-mail e a senha.', em); return; }
+      if (em === NAC.adminEmail) { this.renderLogin('Este é o acesso do painel de administração. Use o ícone amarelo.', ''); return; }
+      const botao = form.querySelector('button');
+      botao.disabled = true; botao.textContent = 'Entrando…';
+      const { error } = await NAC.db.auth.signInWithPassword({ email: em, password: senha });
+      if (error) { this.renderLogin(error.status === 400 ? 'E-mail ou senha incorretos.' : 'Não foi possível entrar. Tente de novo.', em); return; }
+      const id = await this.meuId();
+      if (!id) { await NAC.db.auth.signOut(); this.renderLogin('Este acesso não está ligado a nenhum instrutor. Fale com a coordenação do NAC.', em); return; }
+      await this.carregar(id);
+      this.abrir();
+    });
+  },
+
+  renderPainel(aviso, erro) {
+    const e = NAC.esc;
+    const t = this.dados.turmas;
+    const qtd = (id) => this.dados.alunos.filter(a => (a.matriculas || []).some(m => m.turma_id === id)).length;
+    this.el.innerHTML = `
+      <section class="saudacao adm-cabecalho">
+        <div>
+          <p class="data">Área do instrutor</p>
+          <h1>Olá, ${e((this.eu.nome || '').split(' ')[0] || 'instrutor')}!</h1>
+        </div>
+        <button class="botao secundario" type="button" id="sair">Sair</button>
+      </section>
+      ${this.erroCarga || erro ? `<p class="adm-erro" role="alert">${e(erro || this.erroCarga)}</p>` : ''}
+      ${aviso ? `<p class="adm-aviso" role="status">${e(aviso)}</p>` : ''}
+      <div class="adm-barra"><h2>Minhas turmas</h2></div>
+      ${t.length ? `<div class="grade-turmas">${t.map(x => `
+        <a class="cartao turma-botao area-${e(x.area)}" href="#/instrutor/turma/${e(x.id)}">
+          <span class="faixa" aria-hidden="true"></span>
+          <span class="corpo">
+            <span class="nome">${e(x.nome)}</span>
+            <span class="linha menor">${e([[x.dias, x.hora].filter(Boolean).join(' · '), x.local].filter(Boolean).join(' · ') || 'Horário a definir')}</span>
+            <span class="linha menor">${qtd(x.id)} aluno${qtd(x.id) === 1 ? '' : 's'}</span>
+          </span>
+        </a>`).join('')}</div>`
+        : '<section class="vazio"><p>Nenhuma turma atribuída a você ainda. Fale com a coordenação do NAC.</p></section>'}
+
+      <details class="adm-form trocar-senha">
+        <summary>Trocar minha senha</summary>
+        <form id="form-senha" novalidate class="adm-campos-senha">
+          <div class="adm-campo"><label for="nova-senha">Nova senha (mínimo 8 caracteres)</label>
+            <input id="nova-senha" type="password" autocomplete="new-password" minlength="8"></div>
+          <div class="adm-campo"><label for="nova-senha2">Repita a nova senha</label>
+            <input id="nova-senha2" type="password" autocomplete="new-password" minlength="8"></div>
+          <div class="adm-form-acoes"><button class="botao" type="submit">Salvar nova senha</button></div>
+        </form>
+      </details>`;
+    this.el.querySelector('#sair').addEventListener('click', async () => {
+      await NAC.db.auth.signOut();
+      this.dados = { instrutores: [], turmas: [], alunos: [] };
+      this.renderLogin();
+    });
+    this.el.querySelector('#form-senha').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const s1 = this.el.querySelector('#nova-senha').value, s2 = this.el.querySelector('#nova-senha2').value;
+      if (s1.length < 8) { this.renderPainel('', 'A nova senha precisa ter pelo menos 8 caracteres.'); return; }
+      if (s1 !== s2) { this.renderPainel('', 'As duas senhas não são iguais.'); return; }
+      const { error } = await NAC.db.auth.updateUser({ password: s1 });
+      if (error) this.renderPainel('', 'Não foi possível trocar a senha: ' + error.message);
+      else this.renderPainel('Senha trocada. Use a nova senha no próximo acesso.');
+    });
+  }
+};

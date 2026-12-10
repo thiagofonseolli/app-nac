@@ -38,3 +38,10 @@ Configuração (uma vez):
 Os scripts ficam em `supabase/*.sql` e rodam em ordem de nome. A cada push na `main` que mexa neles, o GitHub Actions (`.github/workflows/supabase.yml`) aplica no Supabase só os que ainda não foram aplicados (anotados em `nac_controle.scripts_aplicados`). Para mudar o banco, crie um arquivo novo com o próximo número (ex.: `04-....sql`); não edite um script já aplicado, porque ele não roda de novo.
 
 Trocar a senha: Authentication → Users → admin@nac.app → Reset/Update password.
+
+## Área do instrutor (#/instrutor)
+
+Ícone azul no topo. Cada instrutor entra com e-mail e senha próprios, criados pelo
+administrador em **Painel → Instrutores → Criar acesso**. Ele só vê as turmas
+atribuídas a ele e registra aulas, atividades, presença, avaliações e observações
+dessas turmas. As regras ficam no banco (`supabase/14-area-instrutor.sql`).
