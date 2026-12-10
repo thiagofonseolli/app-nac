@@ -86,12 +86,19 @@ NAC.views.admin = {
   },
 
   /* ---------- Entrada ---------- */
-  async render(el) {
+  async render(el, opts = {}) {
     this.el = el;
+    this.opts = opts;
     if (!NAC.db) { this.renderErro('Não foi possível conectar ao banco de dados. Verifique a internet e recarregue a página.'); return; }
     const { data } = await NAC.db.auth.getSession();
-    if (data.session && await this.ehAdmin()) { await this.carregar(); this.renderPainel(); }
+    if (data.session && await this.ehAdmin()) { await this.carregar(); this.abrir(); }
     else this.renderLogin();
+  },
+
+  /* Depois do login: painel ou, se a rota pedir, a página da turma */
+  abrir() {
+    if (this.opts && this.opts.turmaId) NAC.views.adminTurma.render(this.el, this.opts.turmaId);
+    else this.renderPainel();
   },
 
   async ehAdmin() {
@@ -135,7 +142,7 @@ NAC.views.admin = {
         return;
       }
       await this.carregar();
-      this.renderPainel();
+      this.abrir();
     });
   },
 
@@ -209,7 +216,9 @@ NAC.views.admin = {
       <li class="adm-item">
         <div class="adm-item-info">
           ${area}
-          <strong>${e(item.nome)}</strong>
+          ${cad.tabela === 'turmas'
+            ? `<a class="adm-item-link" href="#/admin/turma/${e(item.id)}"><strong>${e(item.nome)}</strong> <span aria-hidden="true">›</span></a>`
+            : `<strong>${e(item.nome)}</strong>`}
           ${item.codigo ? `<span class="codigo-linha">Código da família: <button type="button" class="codigo" data-copiar="${e(item.codigo)}" title="Copiar código">${e(item.codigo)}</button></span>` : ''}
           <span>${linhas.map(e).join(' · ')}</span>
         </div>
