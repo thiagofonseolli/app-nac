@@ -100,8 +100,7 @@ h2 { margin: 0; font-size: 20px; font-weight: 900; }
 /* Etiquetas por área */
 .chip { align-self: flex-start; font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 999px; color: var(--marinho); }
 .area-esporte { --cor: var(--azul); --cor-clara: var(--azul-claro); }
-.area-arte { --cor: var(--amarelo); --cor-clara: var(--amarelo-claro); }
-.area-cultura { --cor: var(--turquesa); --cor-clara: var(--turquesa-claro); }
+.area-arte_cultura { --cor: var(--amarelo); --cor-clara: var(--amarelo-claro); }
 .chip { background: var(--cor-clara); }
 
 /* Cartões de turma */

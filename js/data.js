@@ -2,10 +2,12 @@
 window.NAC = window.NAC || {};
 
 NAC.areas = {
-  esporte: { nome: 'Esporte' },
-  arte:    { nome: 'Arte' },
-  cultura: { nome: 'Cultura' }
+  esporte:      { nome: 'Esporte' },
+  arte_cultura: { nome: 'Arte e Cultura' }
 };
+
+/* Registros antigos com "arte" ou "cultura" passam a contar como "Arte e Cultura" */
+NAC.normArea = (a) => (a === 'arte' || a === 'cultura') ? 'arte_cultura' : a;
 
 /* Turmas: carregadas do Supabase (cadastradas no painel #/admin) por NAC.carregarTurmas().
    Só campos públicos: visitantes podem ler nome, área, dias, horário e local
@@ -16,7 +18,7 @@ NAC.carregarTurmas = async function () {
   if (!NAC.db) return NAC.turmas;
   const { data, error } = await NAC.db.from('turmas').select('id, nome, area, dias, hora, local').order('nome');
   NAC.turmasErro = error ? error.message : '';
-  if (!error && data) NAC.turmas = data;
+  if (!error && data) NAC.turmas = data.map(t => ({ ...t, area: NAC.normArea(t.area) }));
   return NAC.turmas;
 };
 
