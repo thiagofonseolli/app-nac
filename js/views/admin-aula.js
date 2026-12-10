@@ -1,7 +1,7 @@
 /* Registro da aula (#/admin/turma/<turmaId>/aula/<aulaId>):
    - atividades do dia (A1, A2, A3... pela ordem de lançamento)
-   - lista dos alunos da turma com botões de Presença, Habilidades
-     socioemocionais e de cada atividade, e um campo de observações.
+   - tabela dos alunos (numerados, nomes à esquerda) com colunas de Presença,
+     Habilidades socioemocionais, cada atividade e Observações.
    Cada toque salva na hora; tocar de novo na opção marcada desmarca. */
 window.NAC = window.NAC || {};
 NAC.views = NAC.views || {};
@@ -9,9 +9,10 @@ NAC.views = NAC.views || {};
 NAC.views.adminAula = {
   /* Opções de cada grupo de botões: [valor no banco, texto, classe de cor] */
   opcoes: {
-    presenca:         [['presenca', 'Presença', 'ok'], ['falta', 'Falta', 'ruim']],
-    socioemocional:   [['iniciando', 'Iniciando', 'inicio'], ['em_consolidacao', 'Em consolidação', 'meio'], ['consolidado', 'Consolidado', 'ok']],
-    atividade:        [['em_desenvolvimento', 'Em desenvolvimento', 'meio'], ['consolidado', 'Consolidado', 'ok']]
+    /* [valor no banco, texto completo, classe de cor, sigla mostrada na tabela] */
+    presenca:         [['presenca', 'Presença', 'ok', 'P'], ['falta', 'Falta', 'ruim', 'F']],
+    socioemocional:   [['iniciando', 'Iniciando', 'inicio', 'I'], ['em_consolidacao', 'Em consolidação', 'meio', 'EC'], ['consolidado', 'Consolidado', 'ok', 'C']],
+    atividade:        [['em_desenvolvimento', 'Em desenvolvimento', 'meio', 'ED'], ['consolidado', 'Consolidado', 'ok', 'C']]
   },
   grupos: [
     ['presenca', 'Presença'],
@@ -52,8 +53,8 @@ NAC.views.adminAula = {
     const e = NAC.esc;
     return `
       <div class="seg" role="group" aria-label="${e(rotulo)}">
-        ${this.opcoes[tipo].map(([valor, texto, cor]) => `
-          <button type="button" class="seg-${cor}" data-chave="${e(chave)}" data-valor="${valor}" aria-pressed="${atual === valor}">${e(texto)}</button>`).join('')}
+        ${this.opcoes[tipo].map(([valor, texto, cor, sigla]) => `
+          <button type="button" class="seg-${cor}" data-chave="${e(chave)}" data-valor="${valor}" aria-pressed="${atual === valor}" title="${e(texto)}" aria-label="${e(texto)}">${e(sigla)}</button>`).join('')}
       </div>`;
   },
 
@@ -99,29 +100,37 @@ NAC.views.adminAula = {
         <span class="salvo" id="salvo" role="status" aria-live="polite"></span>
       </div>
       ${alunos.length ? `
-        <ul class="registro-alunos">
-          ${alunos.map(al => {
-            const r = this.registros[al.id] || {};
-            return `
-            <li class="registro-aluno">
-              <strong class="registro-nome">${e(al.nome)}</strong>
-              ${this.grupos.map(([campo, rotulo]) => `
-                <div class="registro-linha">
-                  <span class="registro-rotulo">${e(rotulo)}</span>
-                  ${this.botoes(campo, `${campo}|${al.id}`, r[campo], `${rotulo} de ${al.nome}`)}
-                </div>`).join('')}
-              ${this.atividades.map((a, i) => `
-                <div class="registro-linha">
-                  <span class="registro-rotulo" title="${e(a.descricao)}">A${i + 1}</span>
-                  ${this.botoes('atividade', `ativ|${a.id}|${al.id}`, this.avaliacoes[a.id + '|' + al.id], `Atividade A${i + 1} de ${al.nome}`)}
-                </div>`).join('')}
-              <div class="registro-obs">
-                <label class="registro-rotulo" for="obs-${e(al.id)}">Observações</label>
-                <textarea id="obs-${e(al.id)}" rows="2" data-obs="${e(al.id)}" placeholder="Anotações sobre o aluno nesta aula">${e(r.observacoes || '')}</textarea>
-              </div>
-            </li>`;
-          }).join('')}
-        </ul>`
+        <p class="legenda">
+          <span><b>P</b> Presença</span><span><b>F</b> Falta</span>
+          <span><b>I</b> Iniciando</span><span><b>EC</b> Em consolidação</span><span><b>C</b> Consolidado</span>
+          <span><b>ED</b> Em desenvolvimento</span>
+        </p>
+        <div class="tabela-rolagem">
+          <table class="tabela-aula">
+            <thead>
+              <tr>
+                <th class="col-num" scope="col">Nº</th>
+                <th class="col-nome" scope="col">Aluno</th>
+                ${this.grupos.map(([, rotulo]) => `<th scope="col">${e(rotulo)}</th>`).join('')}
+                ${this.atividades.map((a, i) => `<th scope="col" title="${e(a.descricao)}">A${i + 1}</th>`).join('')}
+                <th class="col-obs" scope="col">Observações</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${alunos.map((al, n) => {
+                const r = this.registros[al.id] || {};
+                return `
+                <tr>
+                  <td class="col-num">${n + 1}</td>
+                  <th class="col-nome" scope="row">${e(al.nome)}</th>
+                  ${this.grupos.map(([campo, rotulo]) => `<td>${this.botoes(campo, `${campo}|${al.id}`, r[campo], `${rotulo} de ${al.nome}`)}</td>`).join('')}
+                  ${this.atividades.map((a, i) => `<td>${this.botoes('atividade', `ativ|${a.id}|${al.id}`, this.avaliacoes[a.id + '|' + al.id], `Atividade A${i + 1} de ${al.nome}`)}</td>`).join('')}
+                  <td class="col-obs"><textarea rows="1" data-obs="${e(al.id)}" aria-label="Observações de ${e(al.nome)}" placeholder="Observações">${e(r.observacoes || '')}</textarea></td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>`
         : '<section class="vazio"><p>Nenhum aluno matriculado nesta turma. Matricule alunos na aba Alunos do painel.</p></section>'}
     `;
     this.ligar();

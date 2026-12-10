@@ -307,3 +307,21 @@ button.codigo:hover { background: var(--amarelo); }
 .registro-obs { display: flex; flex-direction: column; gap: 6px; }
 .registro-obs textarea { width: 100%; min-height: 64px; border: 2px solid var(--borda); border-radius: 12px; padding: 10px 14px; font-size: 15px; color: var(--marinho); resize: vertical; }
 .registro-obs textarea:focus { border-color: var(--azul); outline: none; }
+
+/* Registro da aula em tabela: nomes à esquerda, variáveis em colunas */
+.legenda { margin: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; color: var(--texto-suave); }
+.legenda b { color: var(--marinho); }
+.tabela-rolagem { overflow-x: auto; border: 2px solid var(--borda); border-radius: 16px; -webkit-overflow-scrolling: touch; }
+.tabela-aula { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 15px; }
+.tabela-aula th, .tabela-aula td { padding: 8px 10px; border-bottom: 1px solid var(--borda); text-align: center; vertical-align: middle; white-space: nowrap; background: #fff; }
+.tabela-aula thead th { background: var(--azul-claro); font-size: 13px; font-weight: 900; position: sticky; top: 0; }
+.tabela-aula tbody tr:last-child > * { border-bottom: none; }
+.tabela-aula tbody tr:nth-child(even) > * { background: #F7FAFD; }
+.tabela-aula .col-num { width: 36px; color: var(--texto-suave); font-weight: 800; position: sticky; left: 0; z-index: 1; }
+.tabela-aula .col-nome { text-align: left; font-weight: 800; position: sticky; left: 36px; z-index: 1; min-width: 140px; max-width: 220px; white-space: normal; box-shadow: 2px 0 0 var(--borda); }
+.tabela-aula thead .col-num, .tabela-aula thead .col-nome { z-index: 2; }
+.tabela-aula .col-obs { min-width: 220px; }
+.tabela-aula .seg { flex-wrap: nowrap; justify-content: center; gap: 4px; }
+.tabela-aula .seg button { min-height: 36px; min-width: 40px; padding: 0 10px; flex: none; font-size: 13px; }
+.tabela-aula textarea { width: 100%; min-height: 38px; border: 2px solid var(--borda); border-radius: 10px; padding: 7px 10px; font-size: 14px; color: var(--marinho); resize: vertical; font-family: inherit; }
+.tabela-aula textarea:focus { border-color: var(--azul); outline: none; }
