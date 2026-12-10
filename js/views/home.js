@@ -10,6 +10,8 @@ NAC.views.home = {
     const e = NAC.esc;
     el.innerHTML = '<section class="saudacao"><p class="data">Carregando turmas…</p></section>';
     await Promise.all([NAC.carregarTurmas(), NAC.carregarEquipe(), NAC.carregarTextos(), NAC.carregarAgenda()]);
+    document.body.classList.add('pagina-inicial');
+    if (!NAC.aparencia.ehPrevia) NAC.aparencia.aplicar(NAC.aparencia.ler());
 
     el.innerHTML = `
       <section class="saudacao">
@@ -19,7 +21,7 @@ NAC.views.home = {
         <p>Esporte, arte e cultura: veja os dias, horários e locais de cada turma.</p>
       </section>
       ${NAC.turmas.length ? `
-        <nav class="adm-abas" aria-label="Filtrar por área">
+        <nav class="adm-abas" id="filtros" aria-label="Filtrar por área">
           <button type="button" data-area="" aria-pressed="${!this.filtro}">Todas</button>
           ${Object.entries(NAC.areas).map(([id, a]) => `
             <button type="button" data-area="${e(id)}" aria-pressed="${this.filtro === id}">${e(a.nome)}</button>`).join('')}
