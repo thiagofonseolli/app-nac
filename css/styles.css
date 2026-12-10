@@ -304,3 +304,6 @@ button.codigo:hover { background: var(--amarelo); }
   .seg button { flex: 1 1 auto; }
 }
 .salvo:not(:empty) { position: fixed; right: 16px; bottom: 16px; z-index: 10; background: #fff; padding: 10px 16px; border-radius: 14px; box-shadow: var(--sombra); max-width: calc(100% - 32px); }
+.registro-obs { display: flex; flex-direction: column; gap: 6px; }
+.registro-obs textarea { width: 100%; min-height: 64px; border: 2px solid var(--borda); border-radius: 12px; padding: 10px 14px; font-size: 15px; color: var(--marinho); resize: vertical; }
+.registro-obs textarea:focus { border-color: var(--azul); outline: none; }

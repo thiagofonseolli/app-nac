@@ -1,7 +1,7 @@
 /* Registro da aula (#/admin/turma/<turmaId>/aula/<aulaId>):
    - atividades do dia (A1, A2, A3... pela ordem de lançamento)
-   - lista dos alunos da turma com botões de Presença, Valores maristas,
-     Habilidades socioemocionais e de cada atividade.
+   - lista dos alunos da turma com botões de Presença, Habilidades
+     socioemocionais e de cada atividade, e um campo de observações.
    Cada toque salva na hora; tocar de novo na opção marcada desmarca. */
 window.NAC = window.NAC || {};
 NAC.views = NAC.views || {};
@@ -10,13 +10,11 @@ NAC.views.adminAula = {
   /* Opções de cada grupo de botões: [valor no banco, texto, classe de cor] */
   opcoes: {
     presenca:         [['presenca', 'Presença', 'ok'], ['falta', 'Falta', 'ruim']],
-    valores_maristas: [['iniciando', 'Iniciando', 'inicio'], ['em_consolidacao', 'Em consolidação', 'meio'], ['consolidado', 'Consolidado', 'ok']],
     socioemocional:   [['iniciando', 'Iniciando', 'inicio'], ['em_consolidacao', 'Em consolidação', 'meio'], ['consolidado', 'Consolidado', 'ok']],
     atividade:        [['em_desenvolvimento', 'Em desenvolvimento', 'meio'], ['consolidado', 'Consolidado', 'ok']]
   },
   grupos: [
     ['presenca', 'Presença'],
-    ['valores_maristas', 'Valores maristas'],
     ['socioemocional', 'Habilidades socioemocionais']
   ],
 
@@ -32,7 +30,7 @@ NAC.views.adminAula = {
     const [aulas, ativ, regs] = await Promise.all([
       db.from('aulas').select('id, data, criado_em').eq('turma_id', this.turmaId),
       db.from('aula_atividades').select('id, descricao, criado_em').eq('aula_id', this.aulaId).order('criado_em'),
-      db.from('aula_registros').select('aluno_id, presenca, valores_maristas, socioemocional').eq('aula_id', this.aulaId)
+      db.from('aula_registros').select('aluno_id, presenca, socioemocional, observacoes').eq('aula_id', this.aulaId)
     ]);
     const ordem = (x, y) => (String(x.data || '') + x.criado_em).localeCompare(String(y.data || '') + y.criado_em);
     const lista = (aulas.data || []).sort(ordem);
@@ -117,6 +115,10 @@ NAC.views.adminAula = {
                   <span class="registro-rotulo" title="${e(a.descricao)}">A${i + 1}</span>
                   ${this.botoes('atividade', `ativ|${a.id}|${al.id}`, this.avaliacoes[a.id + '|' + al.id], `Atividade A${i + 1} de ${al.nome}`)}
                 </div>`).join('')}
+              <div class="registro-obs">
+                <label class="registro-rotulo" for="obs-${e(al.id)}">Observações</label>
+                <textarea id="obs-${e(al.id)}" rows="2" data-obs="${e(al.id)}" placeholder="Anotações sobre o aluno nesta aula">${e(r.observacoes || '')}</textarea>
+              </div>
             </li>`;
           }).join('')}
         </ul>`
@@ -153,6 +155,39 @@ NAC.views.adminAula = {
     }));
 
     el.querySelectorAll('[data-chave]').forEach(b => b.addEventListener('click', () => this.marcar(b)));
+
+    // Observações: salvam sozinhas 1s depois de parar de digitar (e ao sair do campo)
+    el.querySelectorAll('[data-obs]').forEach(t => {
+      let timer;
+      const salvar = () => { clearTimeout(timer); this.salvarObs(t); };
+      t.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(salvar, 1000); });
+      t.addEventListener('blur', salvar);
+    });
+  },
+
+  async salvarObs(campo) {
+    const aluno_id = campo.dataset.obs;
+    const valor = campo.value.trim() || null;
+    if (((this.registros[aluno_id] || {}).observacoes || null) === valor) return;
+    const { error } = await NAC.db.from('aula_registros').upsert(
+      { aula_id: this.aulaId, aluno_id, observacoes: valor, atualizado_em: new Date().toISOString() },
+      { onConflict: 'aula_id,aluno_id' });
+    if (!error) this.registros[aluno_id] = { ...(this.registros[aluno_id] || {}), observacoes: valor };
+    this.avisar(error);
+  },
+
+  avisar(error) {
+    const salvo = this.el.querySelector('#salvo');
+    if (!salvo) return;
+    if (error) {
+      salvo.textContent = 'Não foi possível salvar: ' + error.message;
+      salvo.classList.add('erro');
+    } else {
+      salvo.classList.remove('erro');
+      salvo.textContent = 'Salvo ✓';
+      clearTimeout(this._salvoTimer);
+      this._salvoTimer = setTimeout(() => { if (salvo.isConnected) salvo.textContent = ''; }, 1800);
+    }
   },
 
   async marcar(botao) {
@@ -176,16 +211,7 @@ NAC.views.adminAula = {
       if (!resp.error) this.registros[aluno_id] = { ...(this.registros[aluno_id] || {}), [campo]: valor };
     }
 
-    const salvo = this.el.querySelector('#salvo');
-    if (resp.error) {
-      grupo.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === anterior)));
-      salvo.textContent = 'Não foi possível salvar: ' + resp.error.message;
-      salvo.classList.add('erro');
-    } else {
-      salvo.classList.remove('erro');
-      salvo.textContent = 'Salvo ✓';
-      clearTimeout(this._salvoTimer);
-      this._salvoTimer = setTimeout(() => { if (salvo.isConnected) salvo.textContent = ''; }, 1800);
-    }
+    if (resp.error) grupo.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === anterior)));
+    this.avisar(resp.error);
   }
 };
