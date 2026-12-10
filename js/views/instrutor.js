@@ -54,7 +54,7 @@ NAC.views.instrutor = {
     const [i, t, a, m] = await Promise.all([
       db.from('instrutores').select('id, nome, area').eq('id', id),
       db.from('turmas').select('*').eq('instrutor_id', id).order('nome'),
-      db.from('alunos').select('id, nome, matriculas(turma_id)').order('nome'),
+      db.from('alunos').select('id, nome, data_nascimento, responsavel, telefone, observacoes, codigo, matriculas(turma_id)').order('nome'),
       db.from('mensagens_familia').select(this.colunasMsg).order('criado_em', { ascending: false })
     ]);
     this.mensagens = (m.data || []).sort((x, y) => y.criado_em.localeCompare(x.criado_em));
@@ -123,6 +123,33 @@ NAC.views.instrutor = {
     });
   },
 
+  /* Aba "Estudantes": só leitura. O banco só entrega os alunos das turmas do
+     instrutor e não tem regra que deixe o instrutor alterar alunos. */
+  htmlEstudantes() {
+    const e = NAC.esc, lista = this.dados.alunos;
+    const turmas = (a) => (a.matriculas || []).map(m => (this.dados.turmas.find(t => t.id === m.turma_id) || {}).nome).filter(Boolean);
+    const item = (rot, val) => val ? `<div class="info-item"><dt>${e(rot)}</dt><dd>${e(val)}</dd></div>` : '';
+    return `
+      <div class="adm-barra"><h2>Estudantes</h2></div>
+      <p class="dica">Estudantes das suas turmas. Só para consulta: alterações são feitas pela coordenação do NAC.</p>
+      ${lista.length ? `<ul class="lista-estudantes">${lista.map(a => {
+        const idade = NAC.views.admin.idade(a.data_nascimento);
+        const nasc = a.data_nascimento ? a.data_nascimento.split('-').reverse().join('/') + (idade !== null ? ` (${idade} anos)` : '') : '';
+        return `
+        <li class="estudante">
+          <strong>${e(a.nome)}</strong>
+          <dl class="info-turma">
+            ${item('Turmas', turmas(a).join(', '))}
+            ${item('Nascimento', nasc)}
+            ${item('Responsável', a.responsavel)}
+            ${a.telefone ? `<div class="info-item"><dt>Telefone</dt><dd><a href="tel:${e(a.telefone.replace(/[^0-9+]/g, ''))}">${e(a.telefone)}</a></dd></div>` : ''}
+            ${item('Código da família', a.codigo)}
+            ${item('Observações', a.observacoes)}
+          </dl>
+        </li>`; }).join('')}</ul>`
+        : '<section class="vazio"><p>Nenhum estudante matriculado nas suas turmas ainda.</p></section>'}`;
+  },
+
   /* Aba "Mensagens dos pais": só as das turmas do instrutor (regra do banco) */
   htmlMensagens() {
     const e = NAC.esc, lista = this.mensagens || [];
@@ -174,11 +201,12 @@ NAC.views.instrutor = {
       ${this.erroCarga || erro ? `<p class="adm-erro" role="alert">${e(erro || this.erroCarga)}</p>` : ''}
       ${aviso ? `<p class="adm-aviso" role="status">${e(aviso)}</p>` : ''}
       <nav class="adm-abas" role="tablist">
-        <button type="button" role="tab" data-aba-inst="turmas" aria-selected="${this.aba !== 'mensagens'}">Minhas turmas <span class="contador">${t.length}</span></button>
+        <button type="button" role="tab" data-aba-inst="turmas" aria-selected="${!this.aba || this.aba === 'turmas'}">Minhas turmas <span class="contador">${t.length}</span></button>
+        <button type="button" role="tab" data-aba-inst="estudantes" aria-selected="${this.aba === 'estudantes'}">Estudantes <span class="contador">${this.dados.alunos.length}</span></button>
         <button type="button" role="tab" data-aba-inst="mensagens" aria-selected="${this.aba === 'mensagens'}">Mensagens dos pais
           ${novas ? `<span class="contador novas">${novas} nova${novas === 1 ? '' : 's'}</span>` : ''}</button>
       </nav>
-      ${this.aba === 'mensagens' ? this.htmlMensagens() : `
+      ${this.aba === 'mensagens' ? this.htmlMensagens() : this.aba === 'estudantes' ? this.htmlEstudantes() : `
       <div class="adm-barra"><h2>Minhas turmas</h2></div>
       ${t.length ? `<div class="grade-turmas">${t.map(x => `
         <a class="cartao turma-botao area-${e(x.area)}" href="#/instrutor/turma/${e(x.id)}">

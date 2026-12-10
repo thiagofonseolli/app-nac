@@ -44,7 +44,8 @@ NAC.views.admin = {
       resumo(a, d) {
         const nomes = a.matriculas.map(m => (d.turmas.find(t => t.id === m.turma_id) || {}).nome).filter(Boolean);
         const idade = NAC.views.admin.idade(a.data_nascimento);
-        return [idade !== null ? `${idade} anos` : '', a.responsavel ? `Resp.: ${a.responsavel}` : '', a.telefone, nomes.join(', ') || 'Sem turma'];
+        const nasc = a.data_nascimento ? a.data_nascimento.split('-').reverse().join('/') : '';
+        return [idade !== null ? `${idade} anos (${nasc})` : '', a.responsavel ? `Resp.: ${a.responsavel}` : '', a.telefone, nomes.join(', ') || 'Sem turma'];
       }
     },
     instrutores: {
@@ -523,6 +524,7 @@ NAC.views.admin = {
             ? `<b>acesso ativo</b> (${e(item.acesso_email || '')})` : 'sem acesso'}</span>` : ''}
           ${item.codigo ? `<span class="codigo-linha">Código da família: <button type="button" class="codigo" data-copiar="${e(item.codigo)}" title="Copiar código">${e(item.codigo)}</button></span>` : ''}
           <span>${linhas.map(e).join(' · ')}</span>
+          ${cad.tabela === 'alunos' && item.observacoes ? `<span class="obs-aluno"><b>Observações:</b> ${e(item.observacoes)}</span>` : ''}
         </div>
         <div class="adm-item-acoes">
           ${cad.tabela === 'instrutores' ? `<button type="button" class="link" data-acesso="${e(item.id)}">${item.user_id ? 'Alterar acesso' : 'Criar acesso'}</button>` : ''}
