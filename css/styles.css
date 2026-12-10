@@ -225,4 +225,4 @@ h2 { margin: 0; font-size: 20px; font-weight: 900; }
 .adm-foto-acoes:focus-within .botao { outline: 3px solid var(--amarelo); outline-offset: 2px; }
 
 /* "O que é o NAC" (entre a data e "Nossas turmas") */
-.saudacao .sobre-nac { margin: 6px 0 14px; max-width: 760px; font-size: 17px; line-height: 1.55; color: var(--texto); white-space: pre-line; }
+.saudacao .sobre-nac { margin: 6px 0 14px; max-width: none; text-align: justify; hyphens: auto; font-size: 17px; line-height: 1.55; color: var(--texto); white-space: pre-line; }
