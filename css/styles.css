@@ -486,3 +486,9 @@ a.turma-botao .linha { display: block; }
 .msg-responder { display: flex; flex-direction: column; gap: 8px; }
 .msg-responder textarea { font: inherit; font-size: 16px; padding: 10px 12px; border: 2px solid var(--borda); border-radius: 12px; width: 100%; box-sizing: border-box; }
 .msg-responder textarea:focus { border-color: var(--azul); outline: none; }
+/* Estudantes (área do instrutor, só leitura) e observações no painel */
+.lista-estudantes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.estudante { border: 2px solid var(--borda); border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
+.estudante strong { font-size: 18px; }
+.estudante .info-item dd { font-size: 16px; white-space: pre-line; overflow-wrap: anywhere; }
+.obs-aluno { white-space: pre-line; font-size: 14px; }
