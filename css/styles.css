@@ -135,3 +135,59 @@ h2 { margin: 0; font-size: 20px; font-weight: 900; }
 @media (max-width: 560px) {
   .seletor .aneis { width: 160px; height: 160px; right: -50px; bottom: -60px; opacity: .6; }
 }
+
+/* ---------- Painel de administração (#/admin) ---------- */
+.botao.secundario { background: #fff; color: var(--marinho); border: 2px solid var(--borda); }
+.botao.secundario:hover { background: #EAF5FC; }
+.botao:disabled { opacity: .6; cursor: default; }
+.rodape { padding: 0 20px 28px; text-align: center; }
+.rodape a { font-size: 14px; font-weight: 700; color: var(--texto-suave); }
+
+.adm-login { max-width: 420px; display: flex; flex-direction: column; gap: 10px; border: 2px solid var(--borda); border-radius: 24px; padding: 24px; }
+.adm-login label, .adm-campo label, .adm-campo legend { font-weight: 800; font-size: 15px; }
+.adm-login input, .adm-campo input, .adm-campo select, .adm-campo textarea {
+  width: 100%; min-height: 48px; border: 2px solid var(--borda); border-radius: 12px;
+  padding: 10px 14px; font-size: 16px; color: var(--marinho); background: #fff;
+}
+.adm-campo textarea { min-height: 88px; resize: vertical; }
+.adm-login input:focus, .adm-campo input:focus, .adm-campo select:focus, .adm-campo textarea:focus { border-color: var(--azul); outline: none; }
+.adm-erro { margin: 0; color: #B3261E; font-weight: 700; font-size: 15px; }
+.adm-erro:empty { display: none; }
+.adm-aviso { margin: 0; color: var(--turquesa-escuro); background: var(--turquesa-claro); font-weight: 800; padding: 10px 14px; border-radius: 12px; }
+
+.adm-cabecalho { flex-direction: row; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.adm-abas { display: flex; flex-wrap: wrap; gap: 8px; }
+.adm-abas button {
+  min-height: 48px; padding: 0 18px; border-radius: 999px; border: 2px solid var(--borda);
+  background: #fff; color: var(--marinho); font-size: 16px; font-weight: 800; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 8px;
+}
+.adm-abas button[aria-selected="true"] { background: var(--marinho); border-color: var(--marinho); color: #fff; }
+.adm-abas .contador { font-size: 13px; background: var(--amarelo); color: var(--marinho); border-radius: 999px; padding: 1px 8px; }
+
+.adm-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.adm-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.adm-item { border: 2px solid var(--borda); border-radius: 16px; padding: 14px 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.adm-item-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.adm-item-info strong { font-size: 17px; font-weight: 900; }
+.adm-item-info span:last-child { font-size: 14px; color: var(--texto-suave); }
+.adm-item-acoes { display: flex; gap: 6px; }
+.link { background: none; border: none; min-height: 40px; padding: 0 10px; border-radius: 10px; color: var(--azul); font-size: 15px; font-weight: 800; cursor: pointer; }
+.link:hover { background: #EAF5FC; }
+.link.perigo { color: #B3261E; }
+.link.perigo.confirmar { background: #B3261E; color: #fff; }
+
+.adm-form { border: 2px solid var(--borda); border-radius: 24px; padding: 24px; display: flex; flex-direction: column; gap: 18px; }
+.adm-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.adm-campo { display: flex; flex-direction: column; gap: 6px; margin: 0; border: none; padding: 0; min-width: 0; }
+.adm-campo.largo { grid-column: 1 / -1; }
+.adm-campo legend { padding: 0; margin-bottom: 6px; }
+.adm-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+.adm-checks label { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border: 2px solid var(--borda); border-radius: 12px; font-weight: 700; cursor: pointer; }
+.adm-checks input { width: 20px; height: 20px; accent-color: var(--azul); }
+.adm-form-acoes { display: flex; flex-wrap: wrap; gap: 10px; }
+.dica { margin: 0; color: var(--texto-suave); }
+
+@media (max-width: 560px) {
+  .adm-form, .adm-login { padding: 18px; }
+}
