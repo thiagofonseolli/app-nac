@@ -96,8 +96,9 @@ NAC.views.familia = {
           <h3>Mensagens enviadas</h3>
           <ul class="fam-msgs">${this.mensagens.map(m => `
             <li><div class="fam-msg-topo"><span>${e(this.dataHora(m.criado_em))}${turmas.length > 1 ? ' · ' + e(nomeTurma(m.turma_id)) : ''}</span>
-              <span class="fam-chip ${m.lida ? 'fam-ok' : 'fam-vazio'}">${m.lida ? 'Lida pelo instrutor' : 'Ainda não lida'}</span></div>
-              <p>${e(m.texto)}</p></li>`).join('')}</ul>` : ''}
+              <span class="fam-chip ${m.resposta ? 'fam-inicio' : m.lida ? 'fam-ok' : 'fam-vazio'}">${m.resposta ? 'Respondida' : m.lida ? 'Lida pelo instrutor' : 'Ainda não lida'}</span></div>
+              <p>${e(m.texto)}</p>
+              ${m.resposta ? `<div class="msg-resposta"><span>Resposta de ${e(m.respondida_por || 'instrutor')} · ${e(this.dataHora(m.respondida_em))}</span><p>${e(m.resposta)}</p></div>` : ''}</li>`).join('')}</ul>` : ''}
       </section>`;
   },
 

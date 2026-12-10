@@ -479,3 +479,10 @@ a.turma-botao .linha { display: block; }
 .msg-pais.nova { border-color: #1E90D2; box-shadow: inset 4px 0 0 #1E90D2; }
 .msg-pais .link { align-self: flex-start; }
 .contador.novas { background: #1E90D2; color: #fff; }
+/* Resposta do instrutor */
+.msg-resposta { border-left: 4px solid #1E90D2; background: #EAF5FC; border-radius: 0 12px 12px 0; padding: 8px 12px; display: flex; flex-direction: column; gap: 4px; }
+.msg-resposta span { font-size: 13px; font-weight: 800; color: #1C6FA3; }
+.msg-acoes { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.msg-responder { display: flex; flex-direction: column; gap: 8px; }
+.msg-responder textarea { font: inherit; font-size: 16px; padding: 10px 12px; border: 2px solid var(--borda); border-radius: 12px; width: 100%; box-sizing: border-box; }
+.msg-responder textarea:focus { border-color: var(--azul); outline: none; }
