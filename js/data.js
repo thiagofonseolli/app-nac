@@ -22,6 +22,15 @@ NAC.carregarTurmas = async function () {
   return NAC.turmas;
 };
 
+/* Equipe NAC (seção "Nossa Equipe"): só dados públicos, sem contato pessoal. */
+NAC.equipe = [];
+NAC.carregarEquipe = async function () {
+  if (!NAC.db) return NAC.equipe;
+  const { data, error } = await NAC.db.from('equipe').select('id, nome, funcao, area, descricao, ordem').order('ordem').order('nome');
+  if (!error && data) NAC.equipe = data;
+  return NAC.equipe;
+};
+
 /* Atalhos da turma. O "id" define a rota #/turma/<turma>/<id> (js/app.js). */
 NAC.acoes = [
   { id: 'chamada',   label: 'Fazer chamada',    cor: '#1E90D2', icone: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>' },
