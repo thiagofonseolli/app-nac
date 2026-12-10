@@ -1,0 +1,191 @@
+/* Registro da aula (#/admin/turma/<turmaId>/aula/<aulaId>):
+   - atividades do dia (A1, A2, A3... pela ordem de lançamento)
+   - lista dos alunos da turma com botões de Presença, Valores maristas,
+     Habilidades socioemocionais e de cada atividade.
+   Cada toque salva na hora; tocar de novo na opção marcada desmarca. */
+window.NAC = window.NAC || {};
+NAC.views = NAC.views || {};
+
+NAC.views.adminAula = {
+  /* Opções de cada grupo de botões: [valor no banco, texto, classe de cor] */
+  opcoes: {
+    presenca:         [['presenca', 'Presença', 'ok'], ['falta', 'Falta', 'ruim']],
+    valores_maristas: [['iniciando', 'Iniciando', 'inicio'], ['em_consolidacao', 'Em consolidação', 'meio'], ['consolidado', 'Consolidado', 'ok']],
+    socioemocional:   [['iniciando', 'Iniciando', 'inicio'], ['em_consolidacao', 'Em consolidação', 'meio'], ['consolidado', 'Consolidado', 'ok']],
+    atividade:        [['em_desenvolvimento', 'Em desenvolvimento', 'meio'], ['consolidado', 'Consolidado', 'ok']]
+  },
+  grupos: [
+    ['presenca', 'Presença'],
+    ['valores_maristas', 'Valores maristas'],
+    ['socioemocional', 'Habilidades socioemocionais']
+  ],
+
+  async render(el, turmaId, aulaId) {
+    this.el = el; this.turmaId = turmaId; this.aulaId = aulaId;
+    el.innerHTML = '<section class="saudacao"><p class="data">Carregando aula…</p></section>';
+    await this.carregar();
+    this.desenhar();
+  },
+
+  async carregar() {
+    const db = NAC.db;
+    const [aulas, ativ, regs] = await Promise.all([
+      db.from('aulas').select('id, data, criado_em').eq('turma_id', this.turmaId),
+      db.from('aula_atividades').select('id, descricao, criado_em').eq('aula_id', this.aulaId).order('criado_em'),
+      db.from('aula_registros').select('aluno_id, presenca, valores_maristas, socioemocional').eq('aula_id', this.aulaId)
+    ]);
+    const ordem = (x, y) => (String(x.data || '') + x.criado_em).localeCompare(String(y.data || '') + y.criado_em);
+    const lista = (aulas.data || []).sort(ordem);
+    this.numero = lista.findIndex(a => a.id === this.aulaId) + 1;
+    this.aula = lista.find(a => a.id === this.aulaId) || null;
+    this.atividades = (ativ.data || []).sort((x, y) => x.criado_em.localeCompare(y.criado_em));
+    this.registros = Object.fromEntries((regs.data || []).map(r => [r.aluno_id, r]));
+    this.avaliacoes = {};
+    if (this.atividades.length) {
+      const av = await db.from('atividade_avaliacoes').select('atividade_id, aluno_id, status').in('atividade_id', this.atividades.map(a => a.id));
+      (av.data || []).forEach(a => { this.avaliacoes[a.atividade_id + '|' + a.aluno_id] = a.status; });
+      if (av.error) this.erro = av.error.message;
+    }
+    const erro = aulas.error || ativ.error || regs.error;
+    this.erro = erro ? 'Não foi possível carregar a aula: ' + erro.message : (this.erro ? 'Não foi possível carregar as avaliações: ' + this.erro : '');
+  },
+
+  botoes(tipo, chave, atual, rotulo) {
+    const e = NAC.esc;
+    return `
+      <div class="seg" role="group" aria-label="${e(rotulo)}">
+        ${this.opcoes[tipo].map(([valor, texto, cor]) => `
+          <button type="button" class="seg-${cor}" data-chave="${e(chave)}" data-valor="${valor}" aria-pressed="${atual === valor}">${e(texto)}</button>`).join('')}
+      </div>`;
+  },
+
+  desenhar(aviso, erro) {
+    const e = NAC.esc;
+    const adm = NAC.views.admin;
+    const t = adm.dados.turmas.find(x => x.id === this.turmaId);
+    const voltar = `<a class="voltar" href="#/admin/turma/${e(this.turmaId)}">‹ Voltar à turma</a>`;
+    if (!t || !this.aula) {
+      this.el.innerHTML = `${voltar}<section class="vazio"><p>Aula não encontrada.</p></section>`;
+      return;
+    }
+    const alunos = adm.dados.alunos.filter(a => a.matriculas.some(m => m.turma_id === t.id));
+    const dataBR = NAC.views.adminTurma.dataBR(this.aula.data);
+
+    this.el.innerHTML = `
+      ${voltar}
+      <section class="saudacao">
+        <p class="data">${e(t.nome)}</p>
+        <h1>Aula ${this.numero} · ${e(dataBR)}</h1>
+      </section>
+
+      ${erro || this.erro ? `<p class="adm-erro" role="alert">${e(erro || this.erro)}</p>` : ''}
+      ${aviso ? `<p class="adm-aviso" role="status">${e(aviso)}</p>` : ''}
+
+      <section class="adm-form">
+        <h2>Atividades do dia</h2>
+        ${this.atividades.length ? `
+          <ol class="atividades">
+            ${this.atividades.map((a, i) => `
+              <li><span class="ativ-cod">A${i + 1}</span><span class="ativ-desc">${e(a.descricao)}</span>
+                <button type="button" class="link perigo" data-excluir-ativ="${e(a.id)}">Excluir</button></li>`).join('')}
+          </ol>` : '<p class="dica">Nenhuma atividade lançada. As atividades aparecem como A1, A2, A3… na lista de alunos.</p>'}
+        <form class="nova-ativ" id="nova-ativ" novalidate>
+          <label for="ativ" class="sr-only">Nova atividade</label>
+          <input id="ativ" type="text" placeholder="Descreva a atividade A${this.atividades.length + 1}" autocomplete="off">
+          <button class="botao" type="submit">+ Adicionar</button>
+        </form>
+      </section>
+
+      <div class="adm-barra">
+        <h2>Alunos</h2>
+        <span class="salvo" id="salvo" role="status" aria-live="polite"></span>
+      </div>
+      ${alunos.length ? `
+        <ul class="registro-alunos">
+          ${alunos.map(al => {
+            const r = this.registros[al.id] || {};
+            return `
+            <li class="registro-aluno">
+              <strong class="registro-nome">${e(al.nome)}</strong>
+              ${this.grupos.map(([campo, rotulo]) => `
+                <div class="registro-linha">
+                  <span class="registro-rotulo">${e(rotulo)}</span>
+                  ${this.botoes(campo, `${campo}|${al.id}`, r[campo], `${rotulo} de ${al.nome}`)}
+                </div>`).join('')}
+              ${this.atividades.map((a, i) => `
+                <div class="registro-linha">
+                  <span class="registro-rotulo" title="${e(a.descricao)}">A${i + 1}</span>
+                  ${this.botoes('atividade', `ativ|${a.id}|${al.id}`, this.avaliacoes[a.id + '|' + al.id], `Atividade A${i + 1} de ${al.nome}`)}
+                </div>`).join('')}
+            </li>`;
+          }).join('')}
+        </ul>`
+        : '<section class="vazio"><p>Nenhum aluno matriculado nesta turma. Matricule alunos na aba Alunos do painel.</p></section>'}
+    `;
+    this.ligar();
+  },
+
+  ligar() {
+    const el = this.el;
+    el.querySelector('#nova-ativ').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const campo = el.querySelector('#ativ');
+      const descricao = campo.value.trim();
+      if (!descricao) { campo.focus(); return; }
+      const botao = ev.target.querySelector('button'); botao.disabled = true;
+      const { error } = await NAC.db.from('aula_atividades').insert({ aula_id: this.aulaId, descricao });
+      await this.carregar();
+      if (error) this.desenhar('', 'Não foi possível adicionar a atividade: ' + error.message);
+      else { this.desenhar(); el.querySelector('#ativ').focus(); }
+    });
+
+    el.querySelectorAll('[data-excluir-ativ]').forEach(b => b.addEventListener('click', async () => {
+      if (!b.classList.contains('confirmar')) {
+        b.classList.add('confirmar'); b.textContent = 'Confirmar?';
+        setTimeout(() => { if (b.isConnected) { b.classList.remove('confirmar'); b.textContent = 'Excluir'; } }, 4000);
+        return;
+      }
+      b.disabled = true;
+      const { error } = await NAC.db.from('aula_atividades').delete().eq('id', b.dataset.excluirAtiv);
+      await this.carregar();
+      if (error) this.desenhar('', 'Não foi possível excluir: ' + error.message);
+      else this.desenhar('Atividade excluída.');
+    }));
+
+    el.querySelectorAll('[data-chave]').forEach(b => b.addEventListener('click', () => this.marcar(b)));
+  },
+
+  async marcar(botao) {
+    const grupo = botao.closest('.seg');
+    const anterior = grupo.querySelector('[aria-pressed="true"]');
+    const valor = botao.getAttribute('aria-pressed') === 'true' ? null : botao.dataset.valor;   // 2º toque desmarca
+    grupo.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === botao && valor !== null)));
+
+    const partes = botao.dataset.chave.split('|');
+    const agora = new Date().toISOString();
+    let resp;
+    if (partes[0] === 'ativ') {
+      const [, atividade_id, aluno_id] = partes;
+      resp = valor === null
+        ? await NAC.db.from('atividade_avaliacoes').delete().eq('atividade_id', atividade_id).eq('aluno_id', aluno_id)
+        : await NAC.db.from('atividade_avaliacoes').upsert({ atividade_id, aluno_id, status: valor, atualizado_em: agora }, { onConflict: 'atividade_id,aluno_id' });
+      if (!resp.error) this.avaliacoes[atividade_id + '|' + aluno_id] = valor;
+    } else {
+      const [campo, aluno_id] = partes;
+      resp = await NAC.db.from('aula_registros').upsert({ aula_id: this.aulaId, aluno_id, [campo]: valor, atualizado_em: agora }, { onConflict: 'aula_id,aluno_id' });
+      if (!resp.error) this.registros[aluno_id] = { ...(this.registros[aluno_id] || {}), [campo]: valor };
+    }
+
+    const salvo = this.el.querySelector('#salvo');
+    if (resp.error) {
+      grupo.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === anterior)));
+      salvo.textContent = 'Não foi possível salvar: ' + resp.error.message;
+      salvo.classList.add('erro');
+    } else {
+      salvo.classList.remove('erro');
+      salvo.textContent = 'Salvo ✓';
+      clearTimeout(this._salvoTimer);
+      this._salvoTimer = setTimeout(() => { if (salvo.isConnected) salvo.textContent = ''; }, 1800);
+    }
+  }
+};

@@ -97,7 +97,8 @@ NAC.views.admin = {
 
   /* Depois do login: painel ou, se a rota pedir, a página da turma */
   abrir() {
-    if (this.opts && this.opts.turmaId) NAC.views.adminTurma.render(this.el, this.opts.turmaId);
+    if (this.opts && this.opts.turmaId && this.opts.aulaId) NAC.views.adminAula.render(this.el, this.opts.turmaId, this.opts.aulaId);
+    else if (this.opts && this.opts.turmaId) NAC.views.adminTurma.render(this.el, this.opts.turmaId);
     else this.renderPainel();
   },
 

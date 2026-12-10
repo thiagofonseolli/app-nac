@@ -271,3 +271,36 @@ button.codigo:hover { background: var(--amarelo); }
 .aula-num { font-size: 20px; font-weight: 900; }
 .aula-data { font-size: 15px; font-weight: 700; color: var(--texto-suave); }
 .aula-excluir { align-self: flex-start; margin: 6px 0 0 -10px; font-size: 14px; min-height: 32px; }
+
+/* Registro da aula */
+.aula-link { display: flex; flex-direction: column; gap: 4px; color: var(--marinho); text-decoration: none; }
+.aula-link:hover .aula-num { color: var(--azul); text-decoration: underline; }
+.atividades { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.atividades li { display: flex; align-items: center; gap: 12px; border: 2px solid var(--borda); border-radius: 12px; padding: 8px 8px 8px 12px; }
+.ativ-cod { flex: none; font-weight: 900; background: var(--marinho); color: #fff; border-radius: 8px; padding: 4px 8px; font-size: 14px; }
+.ativ-desc { flex: 1; min-width: 0; }
+.nova-ativ { display: flex; gap: 10px; flex-wrap: wrap; }
+.nova-ativ input { flex: 1; min-width: 200px; min-height: 48px; border: 2px solid var(--borda); border-radius: 12px; padding: 0 14px; font-size: 16px; color: var(--marinho); }
+.nova-ativ input:focus { border-color: var(--azul); outline: none; }
+.salvo { font-weight: 800; color: var(--turquesa-escuro); }
+.salvo.erro { color: #B3261E; }
+.registro-alunos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.registro-aluno { border: 2px solid var(--borda); border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.registro-nome { font-size: 18px; font-weight: 900; }
+.registro-linha { display: grid; grid-template-columns: 210px 1fr; align-items: center; gap: 10px; }
+.registro-rotulo { font-size: 14px; font-weight: 800; color: var(--texto-suave); }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg button {
+  min-height: 40px; padding: 0 14px; border-radius: 999px; border: 2px solid var(--borda); background: #fff;
+  color: var(--marinho); font-size: 14px; font-weight: 800; cursor: pointer;
+}
+.seg button:hover { background: #EAF5FC; }
+.seg button[aria-pressed="true"].seg-ok     { background: var(--turquesa-escuro); border-color: var(--turquesa-escuro); color: #fff; }
+.seg button[aria-pressed="true"].seg-meio   { background: var(--azul); border-color: var(--azul); color: #fff; }
+.seg button[aria-pressed="true"].seg-inicio { background: var(--amarelo); border-color: var(--amarelo); color: var(--marinho); }
+.seg button[aria-pressed="true"].seg-ruim   { background: #B3261E; border-color: #B3261E; color: #fff; }
+@media (max-width: 640px) {
+  .registro-linha { grid-template-columns: 1fr; gap: 6px; }
+  .seg button { flex: 1 1 auto; }
+}
+.salvo:not(:empty) { position: fixed; right: 16px; bottom: 16px; z-index: 10; background: #fff; padding: 10px 16px; border-radius: 14px; box-shadow: var(--sombra); max-width: calc(100% - 32px); }
