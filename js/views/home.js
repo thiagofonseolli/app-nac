@@ -42,22 +42,53 @@ NAC.views.home = {
       this.renderGrade(el.querySelector('#grade'));
     }));
     this.renderGrade(el.querySelector('#grade'));
+    el.querySelectorAll('[data-membro]').forEach(b => b.addEventListener('click', () => this.abrirMembro(b.dataset.membro)));
   },
 
+  iniciais(nome) {
+    return (nome.match(/\p{L}+/gu) || ['?']).map(p => p[0]).filter((_, i, a) => i === 0 || i === a.length - 1).join('').toUpperCase();
+  },
+
+  avatar(m, classe) {
+    const e = NAC.esc;
+    return `<span class="${classe}" aria-hidden="true">${m.foto_url ? `<img src="${e(m.foto_url)}" alt="" loading="lazy">` : e(this.iniciais(m.nome))}</span>`;
+  },
+
+  /* Cartão: só foto, nome e função. O resto abre no popup (abrirMembro). */
   htmlMembro(m) {
     const e = NAC.esc;
-    const iniciais = (m.nome.match(/\p{L}+/gu) || ['?']).map(p => p[0]).filter((_, i, a) => i === 0 || i === a.length - 1).join('').toUpperCase();
-    const area = NAC.areas[m.area];
     return `
-      <article class="membro ${area ? `area-${e(m.area)}` : ''}">
-        <span class="avatar" aria-hidden="true">${m.foto_url ? `<img src="${e(m.foto_url)}" alt="" loading="lazy">` : e(iniciais)}</span>
-        <div class="membro-info">
+      <button type="button" class="membro ${NAC.areas[m.area] ? `area-${e(m.area)}` : ''}" data-membro="${e(m.id)}" aria-haspopup="dialog">
+        ${this.avatar(m, 'avatar')}
+        <span class="membro-info">
           <strong>${e(m.nome)}</strong>
           ${m.funcao ? `<span class="funcao">${e(m.funcao)}</span>` : ''}
-          ${area ? `<span class="chip">${e(area.nome)}</span>` : ''}
-          ${m.descricao ? `<p>${e(m.descricao)}</p>` : ''}
-        </div>
-      </article>`;
+        </span>
+      </button>`;
+  },
+
+  abrirMembro(id) {
+    const m = NAC.equipe.find(x => x.id === id);
+    if (!m) return;
+    const e = NAC.esc;
+    const area = NAC.areas[m.area];
+    let d = document.getElementById('popup-membro');
+    if (!d) {
+      d = Object.assign(document.createElement('dialog'), { id: 'popup-membro', className: 'popup' });
+      document.body.appendChild(d);
+      d.addEventListener('click', (ev) => { if (ev.target === d || ev.target.closest('[data-fechar]')) d.close(); });
+    }
+    d.className = `popup ${area ? `area-${m.area}` : ''}`;
+    d.innerHTML = `
+      <button type="button" class="popup-fechar" data-fechar aria-label="Fechar">×</button>
+      <div class="popup-corpo">
+        ${this.avatar(m, 'avatar grande')}
+        <h2>${e(m.nome)}</h2>
+        ${m.funcao ? `<p class="funcao">${e(m.funcao)}</p>` : ''}
+        ${area ? `<span class="chip">${e(area.nome)}</span>` : ''}
+        ${m.descricao ? `<p class="popup-texto">${e(m.descricao)}</p>` : ''}
+      </div>`;
+    d.showModal();
   },
 
   renderGrade(grade) {
