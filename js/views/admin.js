@@ -68,9 +68,10 @@ NAC.views.admin = {
         { nome: 'funcao', label: 'Função', dica: 'Ex.: Coordenação, Instrutor de futsal' },
         { nome: 'area', label: 'Área', tipo: 'select', opcoes: () => NAC.views.admin.opcoesArea() },
         { nome: 'ordem', label: 'Ordem na página', tipo: 'number', dica: '1 aparece primeiro' },
+        { nome: 'foto_url', label: 'Foto', tipo: 'foto' },
         { nome: 'descricao', label: 'Apresentação', tipo: 'textarea' }
       ],
-      resumo(m) { return [m.funcao, m.descricao && (m.descricao.length > 80 ? m.descricao.slice(0, 80) + '…' : m.descricao)]; }
+      resumo(m) { return [m.funcao, m.foto_url ? 'Com foto' : 'Sem foto', m.descricao && (m.descricao.length > 80 ? m.descricao.slice(0, 80) + '…' : m.descricao)]; }
     }
   },
 
@@ -145,8 +146,9 @@ NAC.views.admin = {
       db.from('instrutores').select('*').order('nome'),
       db.from('turmas').select('*').order('nome'),
       db.from('alunos').select('*, matriculas(turma_id)').order('nome'),
-      db.from('equipe').select('*').order('ordem').order('nome')
-    ]);
+      db.from('equipe').select('*').order('ordem').order('nome'),
+      db.from('textos').select('chave, valor')
+    ]).then(r => { this.textos = Object.fromEntries((r[4].data || []).map(x => [x.chave, x.valor])); return r; });
     const erro = i.error || t.error || a.error || q.error;
     this.erroCarga = erro ? 'Não foi possível carregar os dados: ' + erro.message : '';
     const norm = (lista) => (lista || []).map(x => ({ ...x, area: NAC.normArea(x.area) }));
@@ -179,6 +181,14 @@ NAC.views.admin = {
       ${aviso ? `<p class="adm-aviso" role="status">${e(aviso)}</p>` : ''}
 
       ${form ? this.htmlForm(cad) : `
+        ${this.aba === 'equipe' ? `
+          <form class="adm-form" id="form-intro" novalidate>
+            <h2>Texto sobre o NAC</h2>
+            <p class="dica">Aparece para todos no topo de "Nossa Equipe", na página inicial.</p>
+            <div class="adm-campo largo"><label for="intro" class="sr-only">Texto sobre o NAC</label>
+              <textarea id="intro" rows="4">${e((this.textos || {}).equipe_intro || '')}</textarea></div>
+            <div class="adm-form-acoes"><button class="botao" type="submit">Salvar texto</button></div>
+          </form>` : ''}
         <div class="adm-barra">
           <h2>${e(cad.titulo)}</h2>
           <button class="botao" type="button" id="novo">+ Adicionar ${e(cad.singular)}</button>
@@ -220,6 +230,16 @@ NAC.views.admin = {
           ${c.opcoes().map(o => `<option value="${e(o.valor)}" ${o.valor === v ? 'selected' : ''}>${e(o.texto)}</option>`).join('')}
         </select></div>`;
       if (c.tipo === 'textarea') return `<div class="adm-campo largo">${rotulo}<textarea id="${id}" name="${c.nome}" rows="3">${e(v)}</textarea></div>`;
+      if (c.tipo === 'foto') return `<div class="adm-campo largo"><span class="rotulo">${e(c.label)}</span>
+        <div class="adm-foto">
+          <span class="avatar-prev" id="foto-prev">${v ? `<img src="${e(v)}" alt="">` : 'Sem foto'}</span>
+          <div class="adm-foto-acoes">
+            <label class="botao secundario" for="f-foto">Escolher foto</label>
+            <input id="f-foto" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only">
+            ${v ? '<label class="adm-check"><input type="checkbox" id="f-foto-remover"> Remover foto</label>' : ''}
+            <p class="dica">JPG, PNG ou WEBP. A foto é reduzida automaticamente.</p>
+          </div>
+        </div></div>`;
       if (c.tipo === 'turmas') {
         const marcadas = (item.matriculas || []).map(m => m.turma_id);
         return `<fieldset class="adm-campo largo"><legend>${e(c.label)}</legend>
@@ -277,7 +297,40 @@ NAC.views.admin = {
       form.querySelector('#cancelar').addEventListener('click', () => { this.editando = null; this.renderPainel(); });
       form.addEventListener('submit', (ev) => { ev.preventDefault(); this.salvar(cad, form); });
       const primeiro = form.querySelector('input, select'); if (primeiro) primeiro.focus();
+      const foto = form.querySelector('#f-foto');
+      if (foto) foto.addEventListener('change', () => {
+        const prev = form.querySelector('#foto-prev');
+        if (foto.files[0]) prev.innerHTML = `<img src="${URL.createObjectURL(foto.files[0])}" alt="">`;
+      });
     }
+    const intro = el.querySelector('#form-intro');
+    if (intro) intro.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const botao = intro.querySelector('button'); botao.disabled = true; botao.textContent = 'Salvando…';
+      const valor = intro.querySelector('#intro').value.trim() || null;
+      const { error } = await NAC.db.from('textos').upsert({ chave: 'equipe_intro', valor, atualizado_em: new Date().toISOString() });
+      if (error) { this.renderPainel('', 'Não foi possível salvar o texto: ' + error.message); return; }
+      this.textos = { ...(this.textos || {}), equipe_intro: valor };
+      this.renderPainel('Texto salvo.');
+    });
+  },
+
+  /* Reduz a foto para no máximo 600px (JPEG) e envia ao Storage; devolve o endereço público */
+  async enviarFoto(arquivo) {
+    const img = await createImageBitmap(arquivo);
+    const escala = Math.min(1, 600 / Math.max(img.width, img.height));
+    const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * escala), height: Math.round(img.height * escala) });
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise(ok => canvas.toBlob(ok, 'image/jpeg', 0.85));
+    const caminho = `${crypto.randomUUID()}.jpg`;
+    const { error } = await NAC.db.storage.from('equipe').upload(caminho, blob, { contentType: 'image/jpeg' });
+    if (error) throw error;
+    return NAC.db.storage.from('equipe').getPublicUrl(caminho).data.publicUrl;
+  },
+
+  apagarFoto(url) {
+    const caminho = String(url).split('/equipe/').pop();
+    if (caminho) NAC.db.storage.from('equipe').remove([caminho]);   // melhor esforço
   },
 
   async salvar(cad, form) {
@@ -286,7 +339,7 @@ NAC.views.admin = {
     if (faltando.length) { erroEl.textContent = 'Preencha: ' + faltando.map(c => c.label).join(', ') + '.'; form.elements[faltando[0].nome].focus(); return; }
 
     const registro = {};
-    cad.campos.filter(c => c.tipo !== 'turmas').forEach(c => {
+    cad.campos.filter(c => c.tipo !== 'turmas' && c.tipo !== 'foto').forEach(c => {
       const v = form.elements[c.nome].value.trim();
       registro[c.nome] = v === '' ? null : v;
     });
@@ -294,6 +347,19 @@ NAC.views.admin = {
     botao.disabled = true; botao.textContent = 'Salvando…';
 
     const id = this.editando.id;
+    if (cad.campos.some(c => c.tipo === 'foto')) {
+      const antiga = id ? (this.dados[this.aba].find(x => x.id === id) || {}).foto_url : null;
+      const arquivo = form.querySelector('#f-foto').files[0];
+      const remover = form.querySelector('#f-foto-remover');
+      try {
+        if (arquivo) registro.foto_url = await this.enviarFoto(arquivo);
+        else if (remover && remover.checked) registro.foto_url = null;
+        if (antiga && (arquivo || (remover && remover.checked))) this.apagarFoto(antiga);
+      } catch (err) {
+        botao.disabled = false; botao.textContent = 'Salvar';
+        erroEl.textContent = 'Não foi possível enviar a foto: ' + (err.message || err); return;
+      }
+    }
     const q = NAC.db.from(cad.tabela);
     const { data, error } = id
       ? await q.update(registro).eq('id', id).select('id').single()

@@ -9,7 +9,7 @@ NAC.views.home = {
   async render(el) {
     const e = NAC.esc;
     el.innerHTML = '<section class="saudacao"><p class="data">Carregando turmas…</p></section>';
-    await Promise.all([NAC.carregarTurmas(), NAC.carregarEquipe()]);
+    await Promise.all([NAC.carregarTurmas(), NAC.carregarEquipe(), NAC.carregarTextos()]);
 
     el.innerHTML = `
       <section class="saudacao">
@@ -30,7 +30,7 @@ NAC.views.home = {
 
       <section class="saudacao equipe-titulo">
         <h2>Nossa Equipe</h2>
-        <p>Conheça as pessoas que fazem o NAC acontecer.</p>
+        <p class="texto-livre">${e(NAC.textos.equipe_intro || 'Conheça as pessoas que fazem o NAC acontecer.')}</p>
       </section>
       ${NAC.equipe.length ? `<div class="grade-equipe">${NAC.equipe.map(m => this.htmlMembro(m)).join('')}</div>`
         : '<section class="vazio"><p>Em breve, a apresentação da nossa equipe.</p></section>'}
@@ -49,7 +49,7 @@ NAC.views.home = {
     const area = NAC.areas[m.area];
     return `
       <article class="membro ${area ? `area-${e(m.area)}` : ''}">
-        <span class="avatar" aria-hidden="true">${e(iniciais)}</span>
+        <span class="avatar" aria-hidden="true">${m.foto_url ? `<img src="${e(m.foto_url)}" alt="" loading="lazy">` : e(iniciais)}</span>
         <div class="membro-info">
           <strong>${e(m.nome)}</strong>
           ${m.funcao ? `<span class="funcao">${e(m.funcao)}</span>` : ''}
