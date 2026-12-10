@@ -426,3 +426,35 @@ body.previa [data-el].el-selecionado { outline: 3px solid var(--amarelo); }
 .adm-campos-senha { display: flex; flex-direction: column; gap: 14px; }
 a.turma-botao { text-decoration: none; color: inherit; }
 a.turma-botao .linha { display: block; }
+
+/* Ícone azul claro e área da família */
+.perfil.familia { background: #D3E9F6; }
+.perfil.familia svg { stroke: var(--marinho); stroke-linejoin: round; }
+.botao.familia { background: var(--marinho); }
+.campo-codigo { font-family: ui-monospace, monospace; font-size: 22px !important; letter-spacing: .18em; text-transform: uppercase; }
+.fam-turma { display: flex; flex-direction: column; gap: 14px; }
+.fam-resumo { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.fam-resumo div { border: 2px solid var(--borda); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.fam-resumo strong { font-size: 26px; font-weight: 900; color: var(--marinho); }
+.fam-resumo span { font-size: 13px; color: var(--texto-suave); font-weight: 700; }
+.fam-aulas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.fam-aula { border: 2px solid var(--borda); border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.fam-aula-topo { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.fam-aula-topo strong { font-size: 18px; }
+.fam-aula-topo span { font-weight: 700; color: var(--texto-suave); }
+.fam-itens { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.fam-itens div { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.fam-itens dt { font-size: 14px; font-weight: 700; color: var(--texto); }
+.fam-itens dd { margin: 0; flex: none; }
+.fam-chip { display: inline-block; border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 800; }
+.fam-ok { background: #DDF3E4; color: #17683A; }
+.fam-ruim { background: #FBE1E1; color: #A12626; }
+.fam-meio { background: #FFF1C7; color: #7A5A00; }
+.fam-inicio { background: #E3EEF8; color: #1C5A8C; }
+.fam-vazio { background: #F1F3F5; color: var(--texto-suave); }
+@media (max-width: 560px) {
+  .fam-resumo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .acessos { gap: 6px; }
+  .acessos .perfil { width: 42px; height: 42px; }
+  .acessos .perfil svg { width: 21px; height: 21px; }
+}

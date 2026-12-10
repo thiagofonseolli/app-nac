@@ -45,3 +45,10 @@ Trocar a senha: Authentication → Users → admin@nac.app → Reset/Update pass
 administrador em **Painel → Instrutores → Criar acesso**. Ele só vê as turmas
 atribuídas a ele e registra aulas, atividades, presença, avaliações e observações
 dessas turmas. As regras ficam no banco (`supabase/14-area-instrutor.sql`).
+
+## Área da família (#/familia)
+
+Ícone azul claro no topo. A família digita o código do estudante (4 letras + 4 números,
+sem diferenciar maiúsculas) e vê só a presença e as avaliações das aulas daquele aluno.
+A única porta é a função `dados_da_familia` (`supabase/15-area-familia.sql`); depois de
+10 códigos errados em 15 minutos, o mesmo endereço fica bloqueado por um tempo.
