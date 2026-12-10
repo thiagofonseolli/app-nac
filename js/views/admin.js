@@ -228,61 +228,187 @@ NAC.views.admin = {
   },
 
   /* ---------- Aparência do app ---------- */
+  /* Ordem dos campos (arrastar ou setas), agenda lateral, e tamanho/texto de cada
+     elemento. A prévia (iframe da própria página inicial) é remontada a cada ajuste
+     e um clique num elemento dela o seleciona no editor. */
   htmlAparencia() {
-    const e = NAC.esc, ap = NAC.aparencia;
-    NAC.textos = this.textos || {};
-    this.valoresAparencia = this.valoresAparencia || ap.ler();
-    const v = this.valoresAparencia;
+    const ap = NAC.aparencia;
+    this.cfgAparencia = this.cfgAparencia || ap.ler(this.textos || {});
+    this.elSel = this.elSel || 'sobre';
     return `
       <section class="adm-form aparencia">
         <h2>Aparência do app</h2>
-        <p class="dica">Escolha o tamanho dos elementos da página inicial. A prévia ao lado mostra como fica; nada muda para os visitantes até você salvar.</p>
-        <div class="aparencia-grade">
-          <div class="aparencia-controles">
-            ${ap.grupos.map(g => `
-              <div class="aparencia-item">
-                <label for="ap-${g.id}">${e(g.nome)} <output id="out-${g.id}">${v[g.id]}%</output></label>
-                <input type="range" id="ap-${g.id}" data-grupo="${g.id}" min="${ap.min}" max="${ap.max}" step="${ap.passo}" value="${v[g.id]}">
-              </div>`).join('')}
-            <div class="adm-form-acoes">
-              <button class="botao" type="button" id="ap-salvar">Salvar aparência</button>
-              <button class="botao secundario" type="button" id="ap-padrao">Restaurar padrão</button>
-            </div>
+        <p class="dica">Arraste os campos para mudar a ordem e clique em qualquer elemento da prévia (ou escolha na lista) para mudar o tamanho e o texto. Nada muda para os visitantes até você salvar.</p>
+        <div class="aparencia-colunas">
+          <div class="aparencia-caixa">
+            <h3>Ordem dos campos</h3>
+            <ul class="ap-ordem" id="ap-ordem" aria-label="Ordem dos campos da página inicial"></ul>
+            <label class="adm-check"><input type="checkbox" id="ap-lateral" ${this.cfgAparencia.agendaLateral ? 'checked' : ''}> Agenda no canto superior direito</label>
+            <p class="dica">No celular, a agenda lateral aparece logo depois das turmas.</p>
           </div>
-          <div class="aparencia-previa">
-            <span class="dica">Prévia da página inicial</span>
-            <iframe id="ap-previa" title="Prévia da página inicial" src="?previa=1#/"></iframe>
-          </div>
+          <div class="aparencia-caixa" id="ap-editor"></div>
+        </div>
+        <div class="adm-form-acoes">
+          <button class="botao" type="button" id="ap-salvar">Salvar aparência</button>
+          <button class="botao secundario" type="button" id="ap-padrao">Restaurar tudo ao padrão</button>
+        </div>
+        <div class="aparencia-previa">
+          <span class="dica">Prévia da página inicial (clique num elemento para editá-lo)</span>
+          <iframe id="ap-previa" title="Prévia da página inicial" src="?previa=1#/"></iframe>
         </div>
       </section>`;
   },
 
   ligarAparencia() {
-    const el = this.el, ap = NAC.aparencia;
+    const el = this.el, ap = NAC.aparencia, e = NAC.esc;
     const previa = el.querySelector('#ap-previa');
-    const aplicarPrevia = () => { try { ap.aplicar(this.valoresAparencia, previa.contentDocument); } catch (err) {} };
-    previa.addEventListener('load', aplicarPrevia);
-    el.querySelectorAll('[data-grupo]').forEach(r => r.addEventListener('input', () => {
-      this.valoresAparencia[r.dataset.grupo] = Number(r.value);
-      el.querySelector(`#out-${r.dataset.grupo}`).textContent = r.value + '%';
-      aplicarPrevia();
-    }));
-    el.querySelector('#ap-padrao').addEventListener('click', () => {
-      ap.grupos.forEach(g => {
-        this.valoresAparencia[g.id] = ap.padrao;
-        el.querySelector(`#ap-${g.id}`).value = ap.padrao;
-        el.querySelector(`#out-${g.id}`).textContent = ap.padrao + '%';
+    const cfg = () => this.cfgAparencia;
+
+    const marcarSel = (rolar) => {
+      try {
+        const doc = previa.contentDocument;
+        doc.querySelectorAll('.el-selecionado').forEach(n => n.classList.remove('el-selecionado'));
+        const n = doc.querySelector(`[data-el="${this.elSel}"]`);
+        if (n) { n.classList.add('el-selecionado'); if (rolar) n.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+      } catch (err) {}
+    };
+    const atualizarPrevia = () => {
+      try {
+        const w = previa.contentWindow;
+        if (!w.NAC || !w.NAC.views) return;
+        w.NAC.aparencia.previa = JSON.parse(JSON.stringify(cfg()));
+        const main = w.document.getElementById('conteudo');
+        if (main && w.NAC.turmas) w.NAC.views.home.montar(main);
+        marcarSel(false);
+      } catch (err) {}
+    };
+    previa.addEventListener('load', () => {
+      try {
+        const w = previa.contentWindow;
+        w.NAC.aparencia.previa = JSON.parse(JSON.stringify(cfg()));
+        w.document.addEventListener('click', (ev) => {
+          const n = ev.target.closest('[data-el]');
+          ev.preventDefault(); ev.stopPropagation();
+          if (n) { this.elSel = n.dataset.el; renderEditor(); marcarSel(false); }
+        }, true);
+        // a página da prévia pode terminar de carregar os dados depois do load
+        const espera = setInterval(() => { if (w.document.querySelector('[data-bloco]')) { clearInterval(espera); atualizarPrevia(); } }, 150);
+        setTimeout(() => clearInterval(espera), 15000);
+      } catch (err) {}
+    });
+
+    /* Ordem dos campos: arrastar (computador) ou setas (celular e teclado) */
+    const lista = el.querySelector('#ap-ordem');
+    const mover = (id, para) => {
+      const o = cfg().ordem.filter(x => x !== id);
+      o.splice(Math.max(0, Math.min(para, o.length)), 0, id);
+      cfg().ordem = o; renderOrdem(); atualizarPrevia();
+    };
+    const renderOrdem = () => {
+      const o = cfg().ordem;
+      lista.innerHTML = o.map((id, i) => `
+        <li draggable="true" data-bloco="${id}">
+          <span class="alca" aria-hidden="true">⠿</span>
+          <span class="nome-bloco">${e(ap.blocos.find(b => b.id === id).nome)}
+            ${id === 'agenda' && cfg().agendaLateral ? '<br><span class="nota">No computador fica no canto superior direito</span>' : ''}</span>
+          <button type="button" class="seta" data-mover="-1" aria-label="Subir" ${i === 0 ? 'disabled' : ''}>↑</button>
+          <button type="button" class="seta" data-mover="1" aria-label="Descer" ${i === o.length - 1 ? 'disabled' : ''}>↓</button>
+        </li>`).join('');
+    };
+    lista.addEventListener('click', (ev) => {
+      const b = ev.target.closest('[data-mover]'); if (!b) return;
+      const id = b.closest('li').dataset.bloco;
+      mover(id, cfg().ordem.indexOf(id) + Number(b.dataset.mover));
+      const nova = lista.querySelector(`[data-bloco="${id}"] [data-mover="${b.dataset.mover}"]`);
+      if (nova && !nova.disabled) nova.focus();
+    });
+    let arrastando = null;
+    lista.addEventListener('dragstart', (ev) => {
+      const li = ev.target.closest('li'); if (!li) return;
+      arrastando = li.dataset.bloco; li.classList.add('arrastando');
+      ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', arrastando);
+    });
+    lista.addEventListener('dragover', (ev) => {
+      const li = ev.target.closest('li'); if (!li || !arrastando) return;
+      ev.preventDefault();
+      lista.querySelectorAll('.alvo').forEach(x => x.classList.remove('alvo'));
+      if (li.dataset.bloco !== arrastando) li.classList.add('alvo');
+    });
+    lista.addEventListener('drop', (ev) => {
+      const li = ev.target.closest('li'); if (!li || !arrastando) return;
+      ev.preventDefault();
+      const r = li.getBoundingClientRect(), depois = ev.clientY > r.top + r.height / 2;
+      const alvo = li.dataset.bloco, id = arrastando; arrastando = null;
+      if (alvo === id) { renderOrdem(); return; }
+      const o = cfg().ordem.filter(x => x !== id);
+      mover(id, o.indexOf(alvo) + (depois ? 1 : 0));
+    });
+    lista.addEventListener('dragend', () => { arrastando = null; renderOrdem(); });
+
+    el.querySelector('#ap-lateral').addEventListener('change', (ev) => {
+      cfg().agendaLateral = ev.target.checked; renderOrdem(); atualizarPrevia();
+    });
+
+    /* Editor do elemento selecionado */
+    const editor = el.querySelector('#ap-editor');
+    const renderEditor = () => {
+      const x = ap.el(this.elSel), v = cfg().elementos[x.id];
+      const temTexto = x.chave || x.texto;
+      const padraoTexto = x.chave === 'nac_sobre' ? NAC.sobrePadrao : (x.texto || x.padraoTexto || '');
+      editor.innerHTML = `
+        <h3>Editar elemento</h3>
+        <select id="ap-elemento" aria-label="Elemento">
+          ${ap.elementos.map(o => `<option value="${o.id}" ${o.id === x.id ? 'selected' : ''}>${e(o.nome)}</option>`).join('')}
+        </select>
+        <div class="aparencia-item">
+          <label for="ap-tamanho">Tamanho <output id="ap-out">${v.tamanho}%</output></label>
+          <input type="range" id="ap-tamanho" min="${ap.min}" max="${ap.max}" step="${ap.passo}" value="${v.tamanho}">
+        </div>
+        ${temTexto ? `
+          <div class="aparencia-item">
+            <label for="ap-texto">Texto</label>
+            ${x.longo ? `<textarea id="ap-texto" rows="${x.id === 'sobre' ? 6 : 3}" placeholder="${e(padraoTexto)}">${e(v.texto || '')}</textarea>`
+              : `<input type="text" id="ap-texto" placeholder="${e(padraoTexto)}" value="${e(v.texto || '')}">`}
+            <p class="dica">Em branco, aparece o texto padrão (em cinza).</p>
+          </div>` : ''}
+        <div><button class="botao secundario" type="button" id="ap-el-padrao">Restaurar este elemento</button></div>`;
+      editor.querySelector('#ap-elemento').addEventListener('change', (ev) => { this.elSel = ev.target.value; renderEditor(); marcarSel(true); });
+      editor.querySelector('#ap-tamanho').addEventListener('input', (ev) => {
+        v.tamanho = Number(ev.target.value); editor.querySelector('#ap-out').textContent = ev.target.value + '%'; atualizarPrevia();
       });
-      aplicarPrevia();
+      const txt = editor.querySelector('#ap-texto');
+      if (txt) txt.addEventListener('input', () => { v.texto = txt.value; atualizarPrevia(); });
+      editor.querySelector('#ap-el-padrao').addEventListener('click', () => {
+        v.tamanho = ap.padrao; if (temTexto) v.texto = ''; renderEditor(); atualizarPrevia();
+      });
+    };
+
+    el.querySelector('#ap-padrao').addEventListener('click', () => {
+      this.cfgAparencia = ap.ler({});
+      el.querySelector('#ap-lateral').checked = this.cfgAparencia.agendaLateral;
+      renderOrdem(); renderEditor(); atualizarPrevia();
     });
     el.querySelector('#ap-salvar').addEventListener('click', async (ev) => {
       const b = ev.currentTarget; b.disabled = true; b.textContent = 'Salvando…';
-      const valor = JSON.stringify(this.valoresAparencia);
-      const { error } = await NAC.db.from('textos').upsert({ chave: 'aparencia', valor, atualizado_em: new Date().toISOString() });
-      if (error) { this.renderPainel('', 'Não foi possível salvar a aparência: ' + error.message); return; }
-      this.textos = { ...(this.textos || {}), aparencia: valor };
+      const c = cfg(), agora = new Date().toISOString();
+      const elementos = {}, linhas = [];
+      ap.elementos.forEach(x => {
+        const v = c.elementos[x.id], item = {};
+        if (v.tamanho !== ap.padrao) item.tamanho = v.tamanho;
+        if (x.chave) linhas.push({ chave: x.chave, valor: (v.texto || '').trim(), atualizado_em: agora });
+        else if (x.texto && (v.texto || '').trim()) item.texto = v.texto.trim();
+        if (Object.keys(item).length) elementos[x.id] = item;
+      });
+      const valor = JSON.stringify({ ordem: c.ordem, agendaLateral: c.agendaLateral, elementos });
+      linhas.push({ chave: 'aparencia', valor, atualizado_em: agora });
+      const { error } = await NAC.db.from('textos').upsert(linhas);
+      if (error) { b.disabled = false; b.textContent = 'Salvar aparência'; this.renderPainel('', 'Não foi possível salvar a aparência: ' + error.message); return; }
+      this.textos = { ...(this.textos || {}), ...Object.fromEntries(linhas.map(l => [l.chave, l.valor])) };
+      this.cfgAparencia = null;
       this.renderPainel('Aparência salva. Já vale para todos na página inicial.');
     });
+
+    renderOrdem(); renderEditor();
   },
 
   htmlItem(cad, item) {
@@ -362,7 +488,7 @@ NAC.views.admin = {
       this.renderLogin();
     });
     el.querySelectorAll('[data-aba]').forEach(b => b.addEventListener('click', () => {
-      this.aba = b.dataset.aba; this.editando = null; this.valoresAparencia = null; this.renderPainel();
+      this.aba = b.dataset.aba; this.editando = null; this.cfgAparencia = null; this.renderPainel();
     }));
     const novo = el.querySelector('#novo');
     if (novo) novo.addEventListener('click', () => { this.editando = { tipo: this.aba, id: null }; this.renderPainel(); });
