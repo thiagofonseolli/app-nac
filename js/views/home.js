@@ -11,6 +11,10 @@ NAC.views.home = {
     el.innerHTML = '<section class="saudacao"><p class="data">Carregando turmas…</p></section>';
     await Promise.all([NAC.carregarTurmas(), NAC.carregarEquipe(), NAC.carregarTextos()]);
 
+    const sobre = document.getElementById('sobre-nac');
+    sobre.textContent = NAC.textos.nac_sobre || NAC.sobrePadrao;
+    sobre.hidden = false;
+
     el.innerHTML = `
       <section class="saudacao">
         <p class="data">${e(NAC.hoje())}</p>

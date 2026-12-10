@@ -183,11 +183,13 @@ NAC.views.admin = {
       ${form ? this.htmlForm(cad) : `
         ${this.aba === 'equipe' ? `
           <form class="adm-form" id="form-intro" novalidate>
-            <h2>Texto sobre o NAC</h2>
-            <p class="dica">Aparece para todos no topo de "Nossa Equipe", na página inicial.</p>
-            <div class="adm-campo largo"><label for="intro" class="sr-only">Texto sobre o NAC</label>
-              <textarea id="intro" rows="4">${e((this.textos || {}).equipe_intro || '')}</textarea></div>
-            <div class="adm-form-acoes"><button class="botao" type="submit">Salvar texto</button></div>
+            <h2>Textos da página inicial</h2>
+            <div class="adm-campo largo"><label for="sobre">O que é o NAC (ao lado da logo)</label>
+              <textarea id="sobre" rows="4" placeholder="${e(NAC.sobrePadrao)}">${e((this.textos || {}).nac_sobre || '')}</textarea>
+              <p class="dica">Em branco, aparece o texto padrão mostrado acima, em cinza.</p></div>
+            <div class="adm-campo largo"><label for="intro">Apresentação da equipe (topo de "Nossa Equipe")</label>
+              <textarea id="intro" rows="3">${e((this.textos || {}).equipe_intro || '')}</textarea></div>
+            <div class="adm-form-acoes"><button class="botao" type="submit">Salvar textos</button></div>
           </form>` : ''}
         <div class="adm-barra">
           <h2>${e(cad.titulo)}</h2>
@@ -307,11 +309,13 @@ NAC.views.admin = {
     if (intro) intro.addEventListener('submit', async (ev) => {
       ev.preventDefault();
       const botao = intro.querySelector('button'); botao.disabled = true; botao.textContent = 'Salvando…';
-      const valor = intro.querySelector('#intro').value.trim() || null;
-      const { error } = await NAC.db.from('textos').upsert({ chave: 'equipe_intro', valor, atualizado_em: new Date().toISOString() });
-      if (error) { this.renderPainel('', 'Não foi possível salvar o texto: ' + error.message); return; }
-      this.textos = { ...(this.textos || {}), equipe_intro: valor };
-      this.renderPainel('Texto salvo.');
+      const agora = new Date().toISOString();
+      const linhas = [['nac_sobre', '#sobre'], ['equipe_intro', '#intro']]
+        .map(([chave, sel]) => ({ chave, valor: intro.querySelector(sel).value.trim() || null, atualizado_em: agora }));
+      const { error } = await NAC.db.from('textos').upsert(linhas);
+      if (error) { this.renderPainel('', 'Não foi possível salvar os textos: ' + error.message); return; }
+      this.textos = { ...(this.textos || {}), ...Object.fromEntries(linhas.map(l => [l.chave, l.valor])) };
+      this.renderPainel('Textos salvos.');
     });
   },
 
