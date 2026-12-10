@@ -67,3 +67,5 @@ Na área da família há o campo "Mensagem para o instrutor" (escolhendo a turma
 de uma). A mensagem aparece na aba "Mensagens dos pais" da área do instrutor daquela turma.
 Envio e consulta só pelas funções `enviar_mensagem_familia` e `mensagens_da_familia`, com o
 código do aluno (`supabase/17-mensagens-familia.sql`); até 10 mensagens por aluno por dia.
+O instrutor responde na própria aba; a resposta aparece para a família junto da mensagem
+(`supabase/18-resposta-instrutor.sql`).
