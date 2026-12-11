@@ -15,7 +15,7 @@ NAC.normArea = (a) => (a === 'arte' || a === 'cultura') ? 'arte_cultura' : a;
 NAC.turmas = [];
 
 NAC.carregarTurmas = async function () {
-  if (!NAC.dbPublico) return NAC.turmas;
+  if (!NAC.dbPublico) { NAC.turmasErro = 'sem conexão'; return NAC.turmas; }
   const { data, error } = await NAC.dbPublico.from('turmas').select('id, nome, area, dias, hora, local').order('nome');
   NAC.turmasErro = error ? error.message : '';
   if (!error && data) NAC.turmas = data.map(t => ({ ...t, area: NAC.normArea(t.area) }));
