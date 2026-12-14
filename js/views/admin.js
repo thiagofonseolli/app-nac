@@ -271,7 +271,7 @@ NAC.views.admin = {
       db.from('textos').select('chave, valor'),
       db.from('agenda').select('*').order('data')
     ]).then(r => { this.textos = Object.fromEntries((r[4].data || []).map(x => [x.chave, x.valor])); return r; });
-    await this.recarregarMensagens();
+    await Promise.all([this.recarregarMensagens(), NAC.figurinosAdmin.carregar(this)]);
     const erro = i.error || t.error || a.error || q.error || ag.error;
     this.erroCarga = erro ? 'Não foi possível carregar os dados: ' + erro.message : '';
     const norm = (lista) => (lista || []).map(x => ({ ...x, area: NAC.normArea(x.area) }));
@@ -301,13 +301,14 @@ NAC.views.admin = {
           </button>`).join('')}
         <button type="button" role="tab" data-aba="mensagens" aria-selected="${this.aba === 'mensagens'}">Mensagens
           ${novasMsg ? `<span class="contador novas">${novasMsg} nova${novasMsg === 1 ? '' : 's'}</span>` : ''}</button>
+        <button type="button" role="tab" data-aba="figurinos" aria-selected="${this.aba === 'figurinos'}">Figurinos</button>
         <button type="button" role="tab" data-aba="aparencia" aria-selected="${this.aba === 'aparencia'}">Aparência do app</button>
       </nav>
 
       ${this.erroCarga || erro ? `<p class="adm-erro" role="alert">${e(erro || this.erroCarga)}</p>` : ''}
       ${aviso ? `<p class="adm-aviso" role="status">${e(aviso)}</p>` : ''}
 
-      ${this.aba === 'aparencia' ? this.htmlAparencia() : this.aba === 'mensagens' ? this.htmlMensagens() : form ? this.htmlForm(cad) : `
+      ${this.aba === 'aparencia' ? this.htmlAparencia() : this.aba === 'figurinos' ? NAC.figurinosAdmin.html(this) : this.aba === 'mensagens' ? this.htmlMensagens() : form ? this.htmlForm(cad) : `
         ${this.aba === 'equipe' ? `
           <form class="adm-form" id="form-intro" novalidate>
             <h2>Textos da página inicial</h2>
@@ -328,6 +329,7 @@ NAC.views.admin = {
     this.ligarEventos(cad);
     if (this.aba === 'aparencia') this.ligarAparencia();
     if (this.aba === 'mensagens') NAC.mensagensUI.ligar(this, this.el);
+    if (this.aba === 'figurinos') NAC.figurinosAdmin.ligar(this, this.el);
   },
 
   /* ---------- Mensagens à coordenação (área da família → painel) ---------- */
@@ -668,7 +670,7 @@ NAC.views.admin = {
       this.renderLogin();
     });
     el.querySelectorAll('[data-aba]').forEach(b => b.addEventListener('click', () => {
-      this.aba = b.dataset.aba; this.editando = null; this.cfgAparencia = null; this.acessoAberto = null; this.respondendo = null; this.renderPainel();
+      this.aba = b.dataset.aba; this.editando = null; this.cfgAparencia = null; this.acessoAberto = null; this.respondendo = null; this.pastaFig = null; this.renomeandoFig = null; this.renderPainel();
     }));
     const novo = el.querySelector('#novo');
     if (novo) novo.addEventListener('click', () => { this.editando = { tipo: this.aba, id: null }; this.renderPainel(); });

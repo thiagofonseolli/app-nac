@@ -6,6 +6,7 @@
      #/admin/turma/<t>/aula/<a>  → registro da aula: atividades, presença e avaliações (admin)
      #/instrutor[/turma/<t>[/aula/<a>]] → área do instrutor (só as turmas dele)
      #/familia                   → área da família (código do aluno: presença e avaliações)
+     #/figurinos[/<pastaId>]     → acervo de figurinos (código de acesso; pastas e fotos)
    Para criar uma funcionalidade: crie js/views/<nome>.js e registre em "telas". */
 (function () {
   const el = document.getElementById('conteudo');
@@ -25,6 +26,8 @@
       NAC.views.admin.render(el, { turmaId: partes[1] === 'turma' ? partes[2] : null, aulaId: partes[3] === 'aula' ? partes[4] : null });
     } else if (partes[0] === 'familia') {
       NAC.views.familia.render(el);
+    } else if (partes[0] === 'figurinos') {
+      NAC.views.figurinos.render(el, { pastaId: partes[1] || null });
     } else if (partes[0] === 'instrutor') {
       NAC.views.instrutor.render(el, { turmaId: partes[1] === 'turma' ? partes[2] : null, aulaId: partes[3] === 'aula' ? partes[4] : null });
     } else if (partes[0] === 'turma' && partes[1]) {
