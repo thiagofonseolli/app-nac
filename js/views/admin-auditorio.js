@@ -9,13 +9,13 @@ NAC.auditorioAdmin = {
     const db = NAC.db;
     const [a, r] = await Promise.all([
       db.from('reserva_acessos').select('*').order('email'),
-      db.from('reservas_auditorio').select('*').order('data')
+      db.from('reservas_auditorio').select('*').order('data').order('hora_inicio')
     ]);
     const erro = a.error || r.error;
     dono.auditorio = {
       erro: erro ? 'Não foi possível carregar as reservas do auditório: ' + erro.message : '',
       acessos: a.data || [],
-      reservas: r.data || []
+      reservas: (r.data || []).map(x => ({ ...x, inicio: String(x.hora_inicio).slice(0, 5), fim: String(x.hora_fim).slice(0, 5) }))
     };
   },
 
@@ -43,6 +43,7 @@ NAC.auditorioAdmin = {
       <li class="adm-item">
         <div class="adm-item-info">
           <strong class="primeira-maiuscula">${e(this.data(r.data))}</strong>
+          <span class="reserva-hora">${e(NAC.views.auditorio.horario(r))} · ${e(r.evento)}</span>
           <span>${e(r.email)}</span>
         </div>
         <div class="adm-item-acoes">${acoes}</div>
@@ -50,7 +51,7 @@ NAC.auditorioAdmin = {
     return `
       ${au.erro ? `<p class="adm-erro" role="alert">${e(au.erro)}</p>` : ''}
       <div class="adm-barra"><h2>Pedidos aguardando resposta</h2></div>
-      <p class="dica">Ao aceitar, o dia fica vermelho no calendário com "Reservado" e o e-mail do responsável. Ao recusar, o dia fica livre de novo.</p>
+      <p class="dica">Ao aceitar, o dia fica vermelho no calendário e, ao tocar, aparecem "Reservado", o horário, o evento e o e-mail do responsável. Ao recusar, o horário fica livre de novo.</p>
       ${pedidos.length ? `<ul class="adm-lista">${pedidos.map(r => item(r, `
           <button type="button" class="botao" data-au-aceitar="${e(r.id)}">Aceitar</button>
           <button type="button" class="botao secundario" data-au-recusar="${e(r.id)}">Recusar</button>`)).join('')}</ul>`
@@ -105,20 +106,20 @@ NAC.auditorioAdmin = {
       const r = reserva(b.dataset.auAceitar);
       const { error } = await NAC.db.from('reservas_auditorio')
         .update({ status: 'aceita', decidido_em: new Date().toISOString() }).eq('id', r.id);
-      recarregar(error ? '' : `Reserva aceita: ${this.data(r.data)}, para ${r.email}.`, error ? 'Não foi possível aceitar: ' + error.message : '');
+      recarregar(error ? '' : `Reserva aceita: ${this.data(r.data)}, ${NAC.views.auditorio.horario(r)} (${r.evento}), para ${r.email}.`, error ? 'Não foi possível aceitar: ' + error.message : '');
     }));
     el.querySelectorAll('[data-au-recusar]').forEach(b => b.addEventListener('click', async () => {
       if (!confirmar(b, 'Recusar mesmo?', 'Recusar')) return;
       b.disabled = true;
       const r = reserva(b.dataset.auRecusar);
       const { error } = await NAC.db.from('reservas_auditorio').delete().eq('id', r.id);
-      recarregar(error ? '' : 'Pedido recusado. O dia está livre de novo.', error ? 'Não foi possível recusar: ' + error.message : '');
+      recarregar(error ? '' : 'Pedido recusado. O horário está livre de novo.', error ? 'Não foi possível recusar: ' + error.message : '');
     }));
     el.querySelectorAll('[data-au-cancelar]').forEach(b => b.addEventListener('click', async () => {
       if (!confirmar(b, 'Cancelar mesmo?', 'Cancelar reserva')) return;
       b.disabled = true;
       const { error } = await NAC.db.from('reservas_auditorio').delete().eq('id', b.dataset.auCancelar);
-      recarregar(error ? '' : 'Reserva cancelada. O dia está livre de novo.', error ? 'Não foi possível cancelar: ' + error.message : '');
+      recarregar(error ? '' : 'Reserva cancelada. O horário está livre de novo.', error ? 'Não foi possível cancelar: ' + error.message : '');
     }));
 
     const gerar = el.querySelector('#au-gerar');

@@ -88,10 +88,12 @@ bloqueiam o endereço por um tempo. Sem código definido, ninguém entra.
 ## Reserva de auditório/audiovisual (#/auditorio)
 
 Atalho "Reserva de auditório/audiovisual" na página inicial (texto e posição em Aparência do app).
-A página pede e-mail e código; com acesso, aparece um calendário. Tocar num dia livre pede a
-pré-reserva (o dia fica amarelo para todos). No painel, aba **Reserva de auditório/audiovisual**:
-aceitar (o dia fica vermelho e mostra "Reservado" com o e-mail do responsável) ou recusar (o dia
-fica livre), cancelar reservas confirmadas e cadastrar quem pode pedir (e-mail + código)
-(`js/views/admin-auditorio.js`). Uma reserva por dia, o dia inteiro. Visitantes só chegam aos
+A página pede e-mail e código; com acesso, aparece um calendário. Tocar num dia mostra os horários
+já pedidos e permite pedir outro, informando horário (ex.: das 07h às 11h) e evento (pré-reserva:
+o dia fica amarelo para todos). Pode haver várias reservas no mesmo dia, sem horários que se cruzem
+(`supabase/22-reserva-horario-evento.sql`). No painel, aba **Reserva de auditório/audiovisual**:
+aceitar (o dia fica vermelho e mostra "Reservado", horário, evento e o e-mail do responsável) ou
+recusar (o horário fica livre), cancelar reservas confirmadas e cadastrar quem pode pedir (e-mail + código)
+(`js/views/admin-auditorio.js`). Visitantes só chegam aos
 dados pelas funções `reserva_auditorio`, `reservar_auditorio` e `cancelar_pre_reserva`
 (`supabase/21-reserva-auditorio.sql`); 10 tentativas erradas em 15 minutos bloqueiam o endereço por um tempo.
