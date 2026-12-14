@@ -1,10 +1,10 @@
 /* Reserva de auditório/audiovisual (#/auditorio).
    1) pede e-mail e código (cadastrados pelo administrador no painel);
    2) mostra um calendário: livre, pré-reserva (amarelo) e reservado (vermelho);
-   3) tocar num dia livre pede a pré-reserva; num dia vermelho mostra "Reservado"
-      e o e-mail do responsável.
+   3) tocar num dia mostra os horários (evento, e "Reservado" + e-mail do responsável
+      nos aceitos) e permite pedir um horário com o nome do evento.
    O administrador aceita ou recusa na aba "Reserva de auditório/audiovisual".
-   Dados só pelas funções de supabase/21-reserva-auditorio.sql.
+   Dados só pelas funções de supabase/21-reserva-auditorio.sql e 22-reserva-horario-evento.sql.
    E-mail e código ficam guardados só nesta aba do navegador (sessionStorage). */
 window.NAC = window.NAC || {};
 NAC.views = NAC.views || {};
@@ -91,25 +91,33 @@ NAC.views.auditorio = {
     return new Date(a, m - 1, d).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   },
 
+  /* "07:00" → "07h", "07:30" → "07h30" */
+  hora(h) { const [H, M] = String(h || '').split(':'); return `${H}h${M && M !== '00' ? M : ''}`; },
+  horario(r) { return `das ${this.hora(r.inicio)} às ${this.hora(r.fim)}`; },
+
   renderCalendario(aviso, erro) {
     const e = NAC.esc;
     const hoje = new Date(), hojeISO = this.hojeISO();
     if (!this.mes) this.mes = new Date(hoje.getFullYear(), hoje.getMonth(), 1);
     const ano = this.mes.getFullYear(), mes = this.mes.getMonth();
     const iso = (d) => `${ano}-${String(mes + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-    const porDia = Object.fromEntries((this.dados.reservas || []).map(r => [r.data, r]));
+    const porDia = {};
+    (this.dados.reservas || []).forEach(r => { (porDia[r.data] = porDia[r.data] || []).push(r); });
     const nomeMes = this.mes.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
     const inicio = new Date(ano, mes, 1).getDay(), dias = new Date(ano, mes + 1, 0).getDate();
     const celulas = [];
     for (let i = 0; i < inicio; i++) celulas.push('<span class="cal-dia cal-vazio" aria-hidden="true"></span>');
     for (let d = 1; d <= dias; d++) {
-      const data = iso(d), r = porDia[data], passado = data < hojeISO;
-      const estado = r ? (r.status === 'aceita' ? 'reservado' : 'pedido') : passado ? 'passado' : 'livre';
-      const rotulo = { reservado: 'reservado', pedido: 'pré-reserva aguardando aprovação', passado: 'data passada', livre: 'livre, toque para pedir' }[estado];
-      const classes = ['cal-dia', estado, data === hojeISO ? 'hoje' : '', r && r.minha ? 'minha' : ''].filter(Boolean).join(' ');
+      const data = iso(d), lista = porDia[data] || [], passado = data < hojeISO;
+      // vermelho se há reserva aceita; amarelo se só há pedidos aguardando
+      const estado = lista.some(r => r.status === 'aceita') ? 'reservado' : lista.length ? 'pedido' : passado ? 'passado' : 'livre';
+      const rotulo = lista.length
+        ? lista.map(r => `${r.status === 'aceita' ? 'reservado' : 'pré-reserva'} ${this.horario(r)}, ${r.evento}`).join('; ')
+        : { passado: 'data passada', livre: 'livre, toque para pedir' }[estado];
+      const classes = ['cal-dia', estado, data === hojeISO ? 'hoje' : '', lista.some(r => r.minha) ? 'minha' : ''].filter(Boolean).join(' ');
       celulas.push(estado === 'passado'
         ? `<span class="${classes}">${d}</span>`
-        : `<button type="button" class="${classes}" data-dia="${data}" aria-label="${d} de ${e(nomeMes)}: ${rotulo}">${d}</button>`);
+        : `<button type="button" class="${classes}" data-dia="${data}" aria-label="${d} de ${e(nomeMes)}: ${e(rotulo)}">${d}</button>`);
     }
     const meus = (this.dados.reservas || []).filter(r => r.minha && r.data >= hojeISO);
     this.el.innerHTML = `
@@ -117,7 +125,7 @@ NAC.views.auditorio = {
         <div>
           <p class="data">Reserva de auditório/audiovisual</p>
           <h1>Calendário do auditório</h1>
-          <p>Toque num dia livre para pedir a reserva do dia inteiro. A coordenação confirma ou recusa.</p>
+          <p>Toque num dia para ver os horários e pedir uma reserva, informando o horário e o evento. A coordenação confirma ou recusa.</p>
         </div>
         <button class="botao secundario" type="button" id="sair">Sair</button>
       </section>
@@ -144,7 +152,7 @@ NAC.views.auditorio = {
           <li class="adm-item">
             <div class="adm-item-info">
               <strong class="primeira-maiuscula">${e(this.dataLonga(r.data))}</strong>
-              <span>${r.status === 'aceita' ? 'Reservado ✔' : 'Aguardando a coordenação'}</span>
+              <span>${e(this.horario(r))} · ${e(r.evento)}</span>
             </div>
             <span class="selo ${r.status === 'aceita' ? 'reservado' : 'pedido'}">${r.status === 'aceita' ? 'Reservado' : 'Pré-reserva'}</span>
           </li>`).join('')}</ul>`
@@ -155,11 +163,11 @@ NAC.views.auditorio = {
     this.el.querySelectorAll('[data-mes]').forEach(b => b.addEventListener('click', () => {
       this.mes = new Date(ano, mes + Number(b.dataset.mes), 1); this.renderCalendario();
     }));
-    this.el.querySelectorAll('[data-dia]').forEach(b => b.addEventListener('click', () => this.abrirDia(b.dataset.dia, porDia[b.dataset.dia])));
+    this.el.querySelectorAll('[data-dia]').forEach(b => b.addEventListener('click', () => this.abrirDia(b.dataset.dia)));
   },
 
-  /* Popup do dia: pedir, ver pré-reserva ou ver "Reservado" + e-mail */
-  abrirDia(data, r) {
+  /* Popup do dia: horários já pedidos/reservados e formulário para pedir outro horário */
+  abrirDia(data) {
     const e = NAC.esc;
     let d = document.getElementById('popup-auditorio');
     if (!d) {
@@ -167,43 +175,65 @@ NAC.views.auditorio = {
       document.body.appendChild(d);
       d.addEventListener('click', (ev) => { if (ev.target === d || ev.target.closest('[data-fechar]')) d.close(); });
     }
-    const titulo = `<p class="data cal-pop-data">${e(this.dataLonga(data))}</p>`;
-    let corpo;
-    if (r && r.status === 'aceita') {
-      corpo = `${titulo}
-        <span class="selo reservado grande">Reservado</span>
-        <p class="popup-texto">Responsável pela reserva:<br><strong class="email-resp">${e(r.email || '')}</strong></p>`;
-    } else if (r) {
-      corpo = `${titulo}
-        <span class="selo pedido grande">Pré-reserva</span>
-        <p class="popup-texto">${r.minha ? 'Você pediu este dia. Aguarde a confirmação da coordenação.' : 'Este dia já foi pedido e aguarda a confirmação da coordenação.'}</p>
-        ${r.minha ? '<div class="adm-form-acoes"><button type="button" class="botao secundario" id="desistir">Desistir do pedido</button></div>' : ''}`;
-    } else {
-      corpo = `${titulo}
-        <h2>Pedir este dia?</h2>
-        <p class="popup-texto">O auditório fica reservado para <strong>${e(this.acesso.email)}</strong> o dia inteiro, depois que a coordenação aprovar.</p>
-        <p class="adm-erro" role="alert"></p>
-        <div class="adm-form-acoes">
-          <button type="button" class="botao auditorio" id="pedir">Pedir pré-reserva</button>
-          <button type="button" class="botao secundario" data-fechar>Cancelar</button>
-        </div>`;
-    }
-    d.innerHTML = `<button type="button" class="popup-fechar" data-fechar aria-label="Fechar">×</button><div class="popup-corpo">${corpo}</div>`;
-    const acao = async (botao, funcao, textoEspera, aviso) => {
-      botao.disabled = true; botao.textContent = textoEspera;
-      const { data: novo, error } = await (NAC.dbPublico || NAC.db).rpc(funcao, { p_email: this.acesso.email, p_codigo: this.acesso.codigo, p_data: data });
-      if (error || !novo) {
-        const msg = error ? (/data|dia|pedido|tentativas/i.test(error.message) ? error.message : 'Não foi possível concluir agora. Tente de novo.')
-          : 'Seu acesso mudou. Entre de novo com o e-mail e o código.';
-        if (!novo && !error) { d.close(); this.sair(); return; }
-        d.close(); await this.atualizar(); this.renderCalendario('', msg); return;
+    const lista = (this.dados.reservas || []).filter(r => r.data === data);
+    const podePedir = data >= this.hojeISO();
+    d.innerHTML = `<button type="button" class="popup-fechar" data-fechar aria-label="Fechar">×</button>
+      <div class="popup-corpo">
+        <p class="data cal-pop-data">${e(this.dataLonga(data))}</p>
+        ${lista.length ? `<ul class="reservas-dia">${lista.map(r => `
+          <li class="reserva-dia ${r.status === 'aceita' ? 'reservado' : 'pedido'}">
+            <span class="selo ${r.status === 'aceita' ? 'reservado' : 'pedido'}">${r.status === 'aceita' ? 'Reservado' : 'Pré-reserva'}</span>
+            <strong class="reserva-hora">${e(this.horario(r))}</strong>
+            <span class="reserva-evento">${e(r.evento)}</span>
+            ${r.status === 'aceita'
+              ? `<span class="reserva-resp">Responsável: <strong class="email-resp">${e(r.email || '')}</strong></span>`
+              : `<span class="reserva-resp">${r.minha ? 'Seu pedido, aguardando a coordenação.' : 'Aguardando a confirmação da coordenação.'}</span>
+                 ${r.minha ? `<button type="button" class="link perigo" data-desistir="${e(r.id)}">Desistir do pedido</button>` : ''}`}
+          </li>`).join('')}</ul>` : '<p class="popup-texto">Nenhum horário pedido neste dia.</p>'}
+        ${podePedir ? `
+          <form class="pedir-horario" id="pedir" novalidate>
+            <h2>Pedir ${lista.length ? 'outro horário' : 'este dia'}</h2>
+            <div class="pedir-horas">
+              <div class="adm-campo"><label for="ped-ini">Das</label><input id="ped-ini" type="time" step="300" required></div>
+              <div class="adm-campo"><label for="ped-fim">Às</label><input id="ped-fim" type="time" step="300" required></div>
+            </div>
+            <div class="adm-campo"><label for="ped-evento">Evento</label>
+              <input id="ped-evento" type="text" maxlength="120" placeholder="Ex.: Mostra de profissões" required></div>
+            <p class="adm-erro" role="alert"></p>
+            <button type="submit" class="botao auditorio">Pedir pré-reserva</button>
+            <p class="dica">Fica em nome de <strong>${e(this.acesso.email)}</strong> depois que a coordenação aprovar.</p>
+          </form>` : ''}
+      </div>`;
+
+    const rpc = (funcao, extra) => (NAC.dbPublico || NAC.db).rpc(funcao, { p_email: this.acesso.email, p_codigo: this.acesso.codigo, ...extra });
+    const depois = async (resp, aviso, erroEl) => {
+      const { data: novo, error } = resp;
+      if (!error && !novo) { d.close(); this.sair(); return false; }
+      if (error) {
+        const msg = /horário|evento|data|tentativas|pedidos|letras/i.test(error.message) ? error.message : 'Não foi possível concluir agora. Tente de novo.';
+        if (erroEl) { erroEl.textContent = msg; return false; }
+        d.close(); await this.atualizar(); this.renderCalendario('', msg); return false;
       }
-      this.dados = novo; d.close(); this.renderCalendario(aviso);
+      this.dados = novo; d.close(); this.renderCalendario(aviso); return true;
     };
-    const pedir = d.querySelector('#pedir');
-    if (pedir) pedir.addEventListener('click', () => acao(pedir, 'reservar_auditorio', 'Enviando…', 'Pré-reserva enviada. O dia aparece em amarelo até a coordenação responder.'));
-    const desistir = d.querySelector('#desistir');
-    if (desistir) desistir.addEventListener('click', () => acao(desistir, 'cancelar_pre_reserva', 'Desistindo…', 'Pedido retirado. O dia está livre de novo.'));
+
+    const form = d.querySelector('#pedir');
+    if (form) form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const ini = form.querySelector('#ped-ini').value, fim = form.querySelector('#ped-fim').value;
+      const evento = form.querySelector('#ped-evento').value.trim(), erroEl = form.querySelector('.adm-erro');
+      if (!ini || !fim) { erroEl.textContent = 'Informe o horário de início e de fim.'; return; }
+      if (fim <= ini) { erroEl.textContent = 'O horário de fim precisa ser depois do início.'; return; }
+      if (!evento) { erroEl.textContent = 'Informe o nome do evento.'; return; }
+      const b = form.querySelector('[type=submit]'); b.disabled = true; b.textContent = 'Enviando…';
+      const ok = await depois(await rpc('reservar_auditorio', { p_data: data, p_inicio: ini, p_fim: fim, p_evento: evento }),
+        `Pré-reserva enviada: ${this.horario({ inicio: ini, fim })}, ${evento}. O dia aparece em amarelo até a coordenação responder.`, erroEl);
+      if (!ok && b.isConnected) { b.disabled = false; b.textContent = 'Pedir pré-reserva'; }
+    });
+    d.querySelectorAll('[data-desistir]').forEach(b => b.addEventListener('click', async () => {
+      b.disabled = true; b.textContent = 'Desistindo…';
+      await depois(await rpc('cancelar_pre_reserva', { p_id: b.dataset.desistir }), 'Pedido retirado. O horário está livre de novo.');
+    }));
     if (!d.open) d.showModal();
   },
 

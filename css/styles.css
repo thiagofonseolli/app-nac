@@ -583,3 +583,16 @@ a.turma-botao .linha { display: block; }
 .popup-reserva { --cor: #C8372D; }
 .popup-reserva .popup-corpo { gap: 14px; }
 .popup-reserva .selo.grande { align-self: center; }
+/* Horários do dia (popup) e pedido com horário e evento */
+.reservas-dia { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.reserva-dia { border: 2px solid var(--borda); border-left: 8px solid var(--amarelo); border-radius: 14px; padding: 10px 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.reserva-dia.reservado { border-left-color: #D93A2F; }
+.reserva-hora { font-size: 17px; font-weight: 900; }
+.reserva-evento { font-size: 16px; font-weight: 700; }
+.reserva-resp { font-size: 14px; color: var(--texto-suave); overflow-wrap: anywhere; }
+.reserva-resp .email-resp { font-size: 15px; color: var(--marinho); }
+.pedir-horario { width: 100%; display: flex; flex-direction: column; gap: 12px; text-align: left; border-top: 2px solid var(--borda); padding-top: 14px; }
+.pedir-horario h2 { margin: 0; font-size: 20px; }
+.pedir-horas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pedir-horario .botao { align-self: flex-start; }
+.adm-item-info .reserva-hora { font-size: 15px; color: var(--marinho); }
