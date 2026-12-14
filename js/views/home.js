@@ -26,6 +26,14 @@ NAC.views.home = {
           <p class="data" data-el="data">${e(NAC.hoje())}</p>
           <p class="sobre-nac" data-el="sobre">${t('sobre')}</p>
         </section>`,
+      atalhos: `
+        <nav class="bloco-atalhos" aria-label="Atalhos">
+          <a class="atalho atalho-figurinos" href="#/figurinos" data-el="atalho_figurinos">
+            <span class="atalho-icone">${NAC.iconeFigurino}</span>
+            <span class="atalho-texto">${t('atalho_figurinos')}</span>
+            <span class="atalho-seta" aria-hidden="true">›</span>
+          </a>
+        </nav>`,
       turmas: `
         <div class="bloco-turmas">
           <section class="saudacao">

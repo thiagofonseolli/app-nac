@@ -1,6 +1,6 @@
 /* Aparência do app: ordem dos campos, tamanho e texto de cada elemento da página inicial.
    Tudo fica no banco, na tabela textos, chave "aparencia" (JSON), e vale para todos:
-     { ordem: ['apresentacao','turmas','agenda','equipe'], agendaLateral: true,
+     { ordem: ['apresentacao','atalhos','turmas','agenda','equipe'], agendaLateral: true,
        elementos: { <id>: { tamanho: 100, texto: '...' } } }
    Os textos "sobre o NAC" e "apresentação da equipe" continuam nas chaves nac_sobre e
    equipe_intro (as mesmas da aba Equipe). Na página, cada elemento tem data-el="<id>". */
@@ -11,6 +11,7 @@ NAC.aparencia = {
 
   blocos: [
     { id: 'apresentacao', nome: 'Data e texto sobre o NAC' },
+    { id: 'atalhos',      nome: 'Atalho "Acervo de figurinos"' },
     { id: 'turmas',       nome: 'Nossas turmas' },
     { id: 'agenda',       nome: 'Agenda NAC' },
     { id: 'equipe',       nome: 'Nossa Equipe' }
@@ -21,6 +22,7 @@ NAC.aparencia = {
     { id: 'logo',           nome: 'Logomarca' },
     { id: 'data',           nome: 'Data do dia' },
     { id: 'sobre',          nome: 'Texto sobre o NAC', chave: 'nac_sobre', longo: true },
+    { id: 'atalho_figurinos', nome: 'Atalho "Acervo de figurinos"', texto: 'Acervo de figurinos' },
     { id: 'turmas_titulo',  nome: 'Título "Nossas turmas"', texto: 'Nossas turmas' },
     { id: 'turmas_sub',     nome: 'Subtítulo das turmas', texto: 'Esporte, arte e cultura: veja os dias, horários e locais de cada turma.', longo: true },
     { id: 'filtros',        nome: 'Botões de filtro das turmas' },
@@ -41,7 +43,11 @@ NAC.aparencia = {
     try { s = JSON.parse(textos.aparencia || '{}') || {}; } catch (e) { s = {}; }
     const ids = this.blocos.map(b => b.id);
     const ordem = (Array.isArray(s.ordem) ? s.ordem : []).filter(id => ids.includes(id));
-    ids.forEach(id => { if (!ordem.includes(id)) ordem.push(id); });
+    ids.forEach(id => {   // campo novo entra na posição padrão (ex.: atalhos logo depois da apresentação)
+      if (ordem.includes(id)) return;
+      const antes = ids[ids.indexOf(id) - 1], pos = antes ? ordem.indexOf(antes) : -1;
+      ordem.splice(pos >= 0 ? pos + 1 : ordem.length, 0, id);
+    });
     const elementos = {};
     this.elementos.forEach(x => {
       const v = (s.elementos || {})[x.id] || {};

@@ -16,6 +16,8 @@ js/views/em-breve.js tela provisória das funcionalidades
 js/views/admin.js   painel de administração (#/admin): turmas, alunos, instrutores, equipe
 js/views/admin-turma.js página da turma no painel (#/admin/turma/<id>): detalhes e aulas
 js/views/admin-aula.js  registro da aula: atividades A1, A2…, presença, socioemocional, observações
+js/views/figurinos.js   acervo de figurinos (#/figurinos): código de acesso, pastas e fotos
+js/views/admin-figurinos.js aba Figurinos do painel: código, pastas e envio de fotos
 supabase/*.sql      scripts do banco (rodar no SQL Editor do Supabase)
 js/app.js           roteador (#/ e #/turma/<id>/<acao>)
 assets/logo-nac.png logo recortada da identidade visual
@@ -71,3 +73,12 @@ O instrutor responde na própria aba; a resposta aparece para a família junto d
 (`supabase/18-resposta-instrutor.sql`).
 A família também envia "Mensagem à coordenação" (`enviar_mensagem_coordenacao`); essas chegam
 na aba "Mensagens" do painel do administrador, que responde (`supabase/19-mensagem-coordenacao.sql`).
+
+## Acervo de figurinos (#/figurinos)
+
+Atalho "Acervo de figurinos" na página inicial (pode mudar de posição e de texto em Aparência do app).
+A página pede um código de acesso; com o código certo aparecem as pastas (quadrados com nome) e cada
+pasta abre a galeria de fotos. No painel, aba **Figurinos**: definir o código, criar/renomear/excluir
+pastas e enviar ou excluir fotos (`js/views/admin-figurinos.js`). Visitantes só chegam aos dados pela
+função `acervo_figurinos(codigo)` (`supabase/20-acervo-figurinos.sql`); 10 códigos errados em 15 minutos
+bloqueiam o endereço por um tempo. Sem código definido, ninguém entra.

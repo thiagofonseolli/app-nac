@@ -492,3 +492,58 @@ a.turma-botao .linha { display: block; }
 .estudante strong { font-size: 18px; }
 .estudante .info-item dd { font-size: 16px; white-space: pre-line; overflow-wrap: anywhere; }
 .obs-aluno { white-space: pre-line; font-size: 14px; }
+
+/* ---------- Acervo de figurinos ---------- */
+/* Atalho na página inicial */
+.bloco-atalhos { display: flex; flex-wrap: wrap; gap: 12px; }
+.atalho {
+  display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 12px 18px 12px 12px;
+  border: 2px solid var(--borda); border-radius: var(--raio); background: #fff;
+  color: var(--marinho); text-decoration: none; font-size: 18px; font-weight: 900;
+  transition: transform .15s, box-shadow .15s;
+}
+.atalho:hover { transform: translateY(-2px); box-shadow: var(--sombra); }
+.atalho-icone { width: 52px; height: 52px; flex: none; border-radius: 16px; background: #8E3B8F; display: flex; align-items: center; justify-content: center; }
+.atalho-icone svg { width: 30px; height: 30px; fill: none; stroke: #fff; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.atalho-seta { color: var(--azul); font-size: 26px; line-height: 1; margin-left: 4px; }
+.botao.figurino { background: #8E3B8F; }
+.botao.figurino:hover { background: #742E75; }
+
+/* Pastas (quadrados) */
+.grade-pastas { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 16px; }
+.pasta-figurino {
+  display: flex; flex-direction: column; gap: 4px; padding: 10px 10px 14px;
+  border: 2px solid var(--borda); border-radius: var(--raio); background: #fff;
+  color: var(--marinho); text-decoration: none; transition: transform .15s, box-shadow .15s;
+}
+.pasta-figurino:hover { transform: translateY(-2px); box-shadow: var(--sombra); }
+.pasta-capa { aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: #F3E6F3; display: flex; align-items: center; justify-content: center; margin-bottom: 6px; }
+.pasta-capa img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pasta-capa svg { width: 46%; height: 46%; fill: none; stroke: #8E3B8F; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.pasta-nome { font-size: 17px; font-weight: 900; padding: 0 4px; }
+.pasta-qtd { font-size: 14px; color: var(--texto-suave); padding: 0 4px; }
+.saudacao .data a { color: inherit; }
+
+/* Galeria de fotos */
+.galeria { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+.galeria-foto { margin: 0; padding: 0; border: none; background: #F3E6F3; border-radius: 14px; overflow: hidden; cursor: zoom-in; aspect-ratio: 3 / 4; }
+.galeria-foto img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .2s; }
+.galeria-foto:hover img { transform: scale(1.03); }
+.adm-galeria .galeria-foto { cursor: default; aspect-ratio: auto; display: flex; flex-direction: column; background: #fff; border: 2px solid var(--borda); }
+.adm-galeria .galeria-foto img { aspect-ratio: 3 / 4; }
+.adm-galeria .galeria-foto:hover img { transform: none; }
+.adm-galeria .link { align-self: center; }
+
+/* Foto ampliada */
+.popup-foto { width: min(960px, calc(100% - 24px)); background: #111; color: #fff; overflow: visible; }
+.popup-foto figure { margin: 0; display: flex; flex-direction: column; align-items: center; }
+.popup-foto img { max-width: 100%; max-height: calc(100vh - 110px); object-fit: contain; display: block; }
+.popup-foto figcaption { padding: 10px 16px 14px; font-size: 15px; font-weight: 700; color: #ddd; text-align: center; }
+.popup-foto .popup-fechar { top: 10px; right: 10px; z-index: 1; }
+.foto-nav { position: absolute; top: 50%; transform: translateY(-50%); width: 48px; height: 48px; border-radius: 50%; border: none; background: rgba(255, 255, 255, .9); color: var(--marinho); font-size: 30px; line-height: 1; cursor: pointer; }
+.foto-nav.anterior { left: 10px; }
+.foto-nav.proxima { right: 10px; }
+@media (max-width: 560px) {
+  .grade-pastas { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .galeria { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+}
