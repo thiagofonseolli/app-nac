@@ -596,3 +596,14 @@ a.turma-botao .linha { display: block; }
 .pedir-horas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .pedir-horario .botao { align-self: flex-start; }
 .adm-item-info .reserva-hora { font-size: 15px; color: var(--marinho); }
+/* Solicitar vaga (popup da turma) e aba Solicitações de vaga do painel */
+.botao-vaga { align-self: stretch; justify-content: center; margin-top: 14px; }
+.popup.area-arte_cultura .botao-vaga { background: var(--marinho); }
+.form-vaga { align-self: stretch; display: flex; flex-direction: column; gap: 12px; text-align: left; border-top: 2px solid var(--borda); padding-top: 14px; margin-top: 10px; }
+.form-vaga[hidden], .botao-vaga[hidden], .vaga-ok[hidden] { display: none; }
+.form-vaga h3 { margin: 0; font-size: 20px; }
+.form-vaga-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.vaga-ok { align-self: stretch; margin: 12px 0 0; padding: 12px 14px; border-radius: 14px; background: #E6F4EA; color: #1E6B34; font-weight: 800; text-align: left; }
+.vaga-tel { font-size: 16px; font-weight: 900; color: var(--azul); text-decoration: none; }
+.adm-item-info .vaga-turma { font-size: 15px; color: var(--marinho); font-weight: 700; }
+.selo.contatado { background: #E6F4EA; color: #1E6B34; }
