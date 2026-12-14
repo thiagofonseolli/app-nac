@@ -229,6 +229,58 @@ NAC.views.home = {
         ${item('Horário', [t.dias, t.hora].filter(Boolean).join(' · ') || 'A definir')}
         ${item('Local', t.local || 'A definir')}
         ${item('Instrutor', t.instrutor || 'A definir')}
-      </dl>`);
+      </dl>
+      <button type="button" class="botao botao-vaga" id="abrir-vaga">Solicitar vaga</button>
+      <form class="form-vaga" id="form-vaga" novalidate hidden>
+        <h3>Solicitar vaga</h3>
+        <div class="adm-campo"><label for="vaga-nome">Nome do estudante</label>
+          <input id="vaga-nome" type="text" maxlength="120" autocomplete="name" required></div>
+        <div class="adm-campo"><label for="vaga-tel">Telefone para contato (com DDD)</label>
+          <input id="vaga-tel" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="(XX) XXXXX-XXXX" maxlength="15" required></div>
+        <p class="adm-erro" id="vaga-erro" role="alert"></p>
+        <div class="form-vaga-acoes">
+          <button class="botao" type="submit">Enviar pedido</button>
+          <button class="botao secundario" type="button" id="cancelar-vaga">Cancelar</button>
+        </div>
+      </form>
+      <p class="vaga-ok" id="vaga-ok" role="status" hidden></p>`);
+    this.ligarVaga(t);
+  },
+
+  /* Máscara (XX) XXXXX-XXXX enquanto digita */
+  mascaraTelefone(v) {
+    const d = v.replace(/\D/g, '').slice(0, 11);
+    if (!d) return '';
+    if (d.length <= 2) return `(${d}`;
+    if (d.length <= 7) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+    return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+  },
+
+  /* Pedido de vaga: grava pela função solicitar_vaga (supabase/23-solicitacao-vaga.sql)
+     e aparece na aba "Solicitações de vaga" do painel. */
+  ligarVaga(t) {
+    const d = document.getElementById('popup-membro');
+    const abrir = d.querySelector('#abrir-vaga'), form = d.querySelector('#form-vaga');
+    const nome = d.querySelector('#vaga-nome'), tel = d.querySelector('#vaga-tel');
+    const erro = d.querySelector('#vaga-erro'), ok = d.querySelector('#vaga-ok');
+    abrir.addEventListener('click', () => { abrir.hidden = true; form.hidden = false; nome.focus(); });
+    d.querySelector('#cancelar-vaga').addEventListener('click', () => { form.hidden = true; abrir.hidden = false; erro.textContent = ''; });
+    tel.addEventListener('input', () => { tel.value = this.mascaraTelefone(tel.value); erro.textContent = ''; });
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      erro.textContent = '';
+      const n = nome.value.trim().replace(/\s+/g, ' ');
+      const dig = tel.value.replace(/\D/g, '');
+      if (n.length < 2) { erro.textContent = 'Informe o nome do estudante.'; nome.focus(); return; }
+      if (!/^[1-9]\d9\d{8}$/.test(dig)) { erro.textContent = 'Informe o telefone com DDD no formato (XX) XXXXX-XXXX.'; tel.focus(); return; }
+      if (!NAC.dbPublico) { erro.textContent = 'Sem conexão agora. Tente de novo mais tarde.'; return; }
+      const b = form.querySelector('[type=submit]'); b.disabled = true; b.textContent = 'Enviando…';
+      const { error } = await NAC.dbPublico.rpc('solicitar_vaga', { p_turma: t.id, p_estudante: n, p_telefone: tel.value });
+      b.disabled = false; b.textContent = 'Enviar pedido';
+      if (error) { erro.textContent = error.message || 'Não foi possível enviar o pedido. Tente de novo.'; return; }
+      form.hidden = true;
+      ok.hidden = false;
+      ok.textContent = `Pedido enviado! A coordenação vai entrar em contato pelo telefone ${tel.value} sobre a vaga de ${n} em ${t.nome}.`;
+    });
   }
 };

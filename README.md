@@ -20,6 +20,7 @@ js/views/figurinos.js   acervo de figurinos (#/figurinos): código de acesso, pa
 js/views/admin-figurinos.js aba Figurinos do painel: código, pastas e envio de fotos
 js/views/auditorio.js   reserva de auditório/audiovisual (#/auditorio): e-mail + código e calendário
 js/views/admin-auditorio.js aba de reservas do painel: aceitar/recusar pedidos e cadastrar acessos
+js/views/admin-vagas.js aba Solicitações de vaga do painel: pedidos feitos nas turmas da página inicial
 supabase/*.sql      scripts do banco (rodar no SQL Editor do Supabase)
 js/app.js           roteador (#/ e #/turma/<id>/<acao>)
 assets/logo-nac.png logo recortada da identidade visual
@@ -97,3 +98,12 @@ recusar (o horário fica livre), cancelar reservas confirmadas e cadastrar quem 
 (`js/views/admin-auditorio.js`). Visitantes só chegam aos
 dados pelas funções `reserva_auditorio`, `reservar_auditorio` e `cancelar_pre_reserva`
 (`supabase/21-reserva-auditorio.sql`); 10 tentativas erradas em 15 minutos bloqueiam o endereço por um tempo.
+
+## Solicitação de vaga nas turmas
+
+Na página inicial, o popup de cada turma (em "Nossas turmas") tem o botão "Solicitar vaga". O visitante
+informa o nome do estudante e o telefone para contato com DDD, com máscara (XX) XXXXX-XXXX. O pedido chega
+na aba **Solicitações de vaga** do painel, onde a coordenação marca como contatado (ou volta para novas) e
+exclui (`js/views/admin-vagas.js`). Visitantes só gravam pela função `solicitar_vaga`, que confere nome e
+telefone, recusa pedido repetido do mesmo estudante na mesma turma e limita a 5 pedidos por hora por
+endereço (`supabase/23-solicitacao-vaga.sql`).

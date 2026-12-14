@@ -271,7 +271,7 @@ NAC.views.admin = {
       db.from('textos').select('chave, valor'),
       db.from('agenda').select('*').order('data')
     ]).then(r => { this.textos = Object.fromEntries((r[4].data || []).map(x => [x.chave, x.valor])); return r; });
-    await Promise.all([this.recarregarMensagens(), NAC.figurinosAdmin.carregar(this), NAC.auditorioAdmin.carregar(this)]);
+    await Promise.all([this.recarregarMensagens(), NAC.figurinosAdmin.carregar(this), NAC.auditorioAdmin.carregar(this), NAC.vagasAdmin.carregar(this)]);
     const erro = i.error || t.error || a.error || q.error || ag.error;
     this.erroCarga = erro ? 'Não foi possível carregar os dados: ' + erro.message : '';
     const norm = (lista) => (lista || []).map(x => ({ ...x, area: NAC.normArea(x.area) }));
@@ -283,6 +283,7 @@ NAC.views.admin = {
     const e = NAC.esc;
     const novasMsg = (this.mensagens || []).filter(m => !m.lida).length;
     const pedidosAud = NAC.auditorioAdmin.pendentes(this);
+    const novasVagas = NAC.vagasAdmin.novas(this);
     const cad = this.cadastros[this.aba];
     const lista = this.dados[this.aba] || [];
     const form = this.editando && this.editando.tipo === this.aba;
@@ -302,6 +303,8 @@ NAC.views.admin = {
           </button>`).join('')}
         <button type="button" role="tab" data-aba="mensagens" aria-selected="${this.aba === 'mensagens'}">Mensagens
           ${novasMsg ? `<span class="contador novas">${novasMsg} nova${novasMsg === 1 ? '' : 's'}</span>` : ''}</button>
+        <button type="button" role="tab" data-aba="vagas" aria-selected="${this.aba === 'vagas'}">Solicitações de vaga
+          ${novasVagas ? `<span class="contador novas">${novasVagas} nova${novasVagas === 1 ? '' : 's'}</span>` : ''}</button>
         <button type="button" role="tab" data-aba="figurinos" aria-selected="${this.aba === 'figurinos'}">Figurinos</button>
         <button type="button" role="tab" data-aba="auditorio" aria-selected="${this.aba === 'auditorio'}">Reserva de auditório/audiovisual
           ${pedidosAud ? `<span class="contador novas">${pedidosAud} pedido${pedidosAud === 1 ? '' : 's'}</span>` : ''}</button>
@@ -311,7 +314,7 @@ NAC.views.admin = {
       ${this.erroCarga || erro ? `<p class="adm-erro" role="alert">${e(erro || this.erroCarga)}</p>` : ''}
       ${aviso ? `<p class="adm-aviso" role="status">${e(aviso)}</p>` : ''}
 
-      ${this.aba === 'aparencia' ? this.htmlAparencia() : this.aba === 'figurinos' ? NAC.figurinosAdmin.html(this) : this.aba === 'auditorio' ? NAC.auditorioAdmin.html(this) : this.aba === 'mensagens' ? this.htmlMensagens() : form ? this.htmlForm(cad) : `
+      ${this.aba === 'aparencia' ? this.htmlAparencia() : this.aba === 'figurinos' ? NAC.figurinosAdmin.html(this) : this.aba === 'auditorio' ? NAC.auditorioAdmin.html(this) : this.aba === 'vagas' ? NAC.vagasAdmin.html(this) : this.aba === 'mensagens' ? this.htmlMensagens() : form ? this.htmlForm(cad) : `
         ${this.aba === 'equipe' ? `
           <form class="adm-form" id="form-intro" novalidate>
             <h2>Textos da página inicial</h2>
@@ -334,6 +337,7 @@ NAC.views.admin = {
     if (this.aba === 'mensagens') NAC.mensagensUI.ligar(this, this.el);
     if (this.aba === 'figurinos') NAC.figurinosAdmin.ligar(this, this.el);
     if (this.aba === 'auditorio') NAC.auditorioAdmin.ligar(this, this.el);
+    if (this.aba === 'vagas') NAC.vagasAdmin.ligar(this, this.el);
   },
 
   /* ---------- Mensagens à coordenação (área da família → painel) ---------- */
