@@ -33,6 +33,11 @@ NAC.views.home = {
             <span class="atalho-texto">${t('atalho_figurinos')}</span>
             <span class="atalho-seta" aria-hidden="true">›</span>
           </a>
+          <a class="atalho atalho-auditorio" href="#/auditorio" data-el="atalho_auditorio">
+            <span class="atalho-icone">${NAC.iconeAuditorio}</span>
+            <span class="atalho-texto">${t('atalho_auditorio')}</span>
+            <span class="atalho-seta" aria-hidden="true">›</span>
+          </a>
         </nav>`,
       turmas: `
         <div class="bloco-turmas">

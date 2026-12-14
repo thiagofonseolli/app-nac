@@ -11,7 +11,7 @@ NAC.aparencia = {
 
   blocos: [
     { id: 'apresentacao', nome: 'Data e texto sobre o NAC' },
-    { id: 'atalhos',      nome: 'Atalho "Acervo de figurinos"' },
+    { id: 'atalhos',      nome: 'Atalhos (Acervo de figurinos e Reserva de auditório)' },
     { id: 'turmas',       nome: 'Nossas turmas' },
     { id: 'agenda',       nome: 'Agenda NAC' },
     { id: 'equipe',       nome: 'Nossa Equipe' }
@@ -23,6 +23,7 @@ NAC.aparencia = {
     { id: 'data',           nome: 'Data do dia' },
     { id: 'sobre',          nome: 'Texto sobre o NAC', chave: 'nac_sobre', longo: true },
     { id: 'atalho_figurinos', nome: 'Atalho "Acervo de figurinos"', texto: 'Acervo de figurinos' },
+    { id: 'atalho_auditorio', nome: 'Atalho "Reserva de auditório/audiovisual"', texto: 'Reserva de auditório/audiovisual' },
     { id: 'turmas_titulo',  nome: 'Título "Nossas turmas"', texto: 'Nossas turmas' },
     { id: 'turmas_sub',     nome: 'Subtítulo das turmas', texto: 'Esporte, arte e cultura: veja os dias, horários e locais de cada turma.', longo: true },
     { id: 'filtros',        nome: 'Botões de filtro das turmas' },
