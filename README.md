@@ -18,6 +18,8 @@ js/views/admin-turma.js página da turma no painel (#/admin/turma/<id>): detalhe
 js/views/admin-aula.js  registro da aula: atividades A1, A2…, presença, socioemocional, observações
 js/views/figurinos.js   acervo de figurinos (#/figurinos): código de acesso, pastas e fotos
 js/views/admin-figurinos.js aba Figurinos do painel: código, pastas e envio de fotos
+js/views/auditorio.js   reserva de auditório/audiovisual (#/auditorio): e-mail + código e calendário
+js/views/admin-auditorio.js aba de reservas do painel: aceitar/recusar pedidos e cadastrar acessos
 supabase/*.sql      scripts do banco (rodar no SQL Editor do Supabase)
 js/app.js           roteador (#/ e #/turma/<id>/<acao>)
 assets/logo-nac.png logo recortada da identidade visual
@@ -82,3 +84,14 @@ pasta abre a galeria de fotos. No painel, aba **Figurinos**: definir o código, 
 pastas e enviar ou excluir fotos (`js/views/admin-figurinos.js`). Visitantes só chegam aos dados pela
 função `acervo_figurinos(codigo)` (`supabase/20-acervo-figurinos.sql`); 10 códigos errados em 15 minutos
 bloqueiam o endereço por um tempo. Sem código definido, ninguém entra.
+
+## Reserva de auditório/audiovisual (#/auditorio)
+
+Atalho "Reserva de auditório/audiovisual" na página inicial (texto e posição em Aparência do app).
+A página pede e-mail e código; com acesso, aparece um calendário. Tocar num dia livre pede a
+pré-reserva (o dia fica amarelo para todos). No painel, aba **Reserva de auditório/audiovisual**:
+aceitar (o dia fica vermelho e mostra "Reservado" com o e-mail do responsável) ou recusar (o dia
+fica livre), cancelar reservas confirmadas e cadastrar quem pode pedir (e-mail + código)
+(`js/views/admin-auditorio.js`). Uma reserva por dia, o dia inteiro. Visitantes só chegam aos
+dados pelas funções `reserva_auditorio`, `reservar_auditorio` e `cancelar_pre_reserva`
+(`supabase/21-reserva-auditorio.sql`); 10 tentativas erradas em 15 minutos bloqueiam o endereço por um tempo.
