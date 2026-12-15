@@ -90,10 +90,12 @@ NAC.figurinosAdmin = {
         <input id="fig-arquivos" type="file" accept="image/jpeg,image/png,image/webp" multiple class="sr-only">
         <input id="fig-captura" type="file" accept="image/*" capture="environment" class="sr-only">
       </div>
-      <p class="dica" id="fig-progresso">"Tirar foto" usa a webcam do computador ou a câmera do celular. Em "Adicionar fotos": JPG, PNG ou WEBP, várias de uma vez. As fotos são reduzidas automaticamente.</p>
+      <p class="dica" id="fig-progresso">"Tirar foto" usa a webcam do computador ou a câmera do celular. Em "Adicionar fotos": JPG, PNG ou WEBP, várias de uma vez. As fotos são reduzidas automaticamente. Escreva a legenda embaixo de cada foto; ela é salva sozinha.</p>
       ${fotos.length ? `<div class="galeria adm-galeria">${fotos.map(f => `
         <figure class="galeria-foto">
-          <img src="${e(f.url)}" alt="" loading="lazy">
+          <img src="${e(f.url)}" alt="${e(f.legenda || '')}" loading="lazy">
+          <label class="sr-only" for="leg-${e(f.id)}">Legenda da foto</label>
+          <input id="leg-${e(f.id)}" class="fig-legenda" type="text" maxlength="120" data-fig-legenda="${e(f.id)}" value="${e(f.legenda || '')}" placeholder="Escrever legenda…">
           <button type="button" class="link perigo" data-fig-foto="${e(f.id)}">Excluir</button>
         </figure>`).join('')}</div>`
         : '<section class="vazio"><p>Ainda não há fotos nesta pasta.</p></section>'}`;
@@ -125,9 +127,9 @@ NAC.figurinosAdmin = {
     recarregar(ok ? `${ok} foto${ok === 1 ? ' enviada' : 's enviadas'}.` : '', falhas.length ? 'Não foi possível enviar: ' + falhas.join('; ') : '');
   },
 
-  async salvarFoto(dono, arq) {
+  async salvarFoto(dono, arq, legenda = '') {
     const { caminho, url } = await this.enviar(arq);
-    const { error } = await NAC.db.from('acervo_fotos').insert({ pasta_id: dono.pastaFig, caminho, url });
+    const { error } = await NAC.db.from('acervo_fotos').insert({ pasta_id: dono.pastaFig, caminho, url, legenda: legenda.trim() || null });
     if (error) { NAC.db.storage.from('figurinos').remove([caminho]); throw error; }
   },
 
@@ -144,6 +146,8 @@ NAC.figurinosAdmin = {
           <video playsinline muted autoplay></video>
           <img alt="Foto tirada" hidden>
         </div>
+        <div class="adm-campo largo camera-legenda" hidden><label for="cam-legenda">Legenda (opcional)</label>
+          <input id="cam-legenda" type="text" maxlength="120" placeholder="Ex.: Vestido da quadrilha, tamanho M"></div>
         <p class="camera-status" role="status">Abrindo a câmera…</p>
         <div class="camera-acoes">
           <button type="button" class="botao" data-c="capturar" disabled>📷 Capturar</button>
@@ -161,6 +165,7 @@ NAC.figurinosAdmin = {
     const parar = () => { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; };
     const modo = (conferir) => {
       video.hidden = conferir; img.hidden = !conferir;
+      dlg.querySelector('.camera-legenda').hidden = !conferir;
       btn('capturar').hidden = conferir; btn('enviar').hidden = !conferir; btn('refazer').hidden = !conferir;
       btn('trocar').hidden = conferir || !dlg.dataset.variasCameras;
     };
@@ -205,8 +210,9 @@ NAC.figurinosAdmin = {
       if (!blob || enviando) return;
       enviando = true; btn('enviar').disabled = btn('refazer').disabled = true; status.textContent = 'Enviando…';
       try {
-        await this.salvarFoto(dono, blob);
-        enviadas++; blob = null; modo(false);
+        const leg = dlg.querySelector('#cam-legenda');
+        await this.salvarFoto(dono, blob, leg.value);
+        enviadas++; blob = null; leg.value = ''; modo(false);
         status.textContent = `${enviadas} foto${enviadas === 1 ? ' enviada' : 's enviadas'}. Pode tirar outra ou tocar em "Concluir".`;
       } catch (err) { status.textContent = 'Não foi possível enviar: ' + (err.message || err); }
       enviando = false; btn('enviar').disabled = btn('refazer').disabled = false;
@@ -283,6 +289,20 @@ NAC.figurinosAdmin = {
     if (camera) camera.addEventListener('click', () => {
       if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.isSecureContext) this.abrirCamera(dono, recarregar, captura);
       else captura.click();
+    });
+    // Legenda: salva ao sair do campo ou apertar Enter
+    el.querySelectorAll('[data-fig-legenda]').forEach(inp => {
+      inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); inp.blur(); } });
+      inp.addEventListener('change', async () => {
+        const f = fig.fotos.find(x => x.id === inp.dataset.figLegenda); if (!f) return;
+        const legenda = inp.value.trim() || null;
+        inp.classList.remove('salvo', 'falhou'); inp.classList.add('salvando');
+        const { error } = await NAC.db.from('acervo_fotos').update({ legenda }).eq('id', f.id);
+        inp.classList.remove('salvando');
+        if (error) { inp.classList.add('falhou'); inp.title = 'Não foi possível salvar: ' + error.message; return; }
+        f.legenda = legenda; inp.title = ''; inp.classList.add('salvo');
+        setTimeout(() => inp.classList.remove('salvo'), 2000);
+      });
     });
     el.querySelectorAll('[data-fig-foto]').forEach(b => b.addEventListener('click', async () => {
       if (!b.classList.contains('confirmar')) {
