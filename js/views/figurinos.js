@@ -112,6 +112,7 @@ NAC.views.figurinos = {
       ${fotos.length ? `<div class="galeria">${fotos.map((f, i) => `
         <button type="button" class="galeria-foto" data-foto="${i}" aria-label="Ampliar foto ${i + 1}${f.legenda ? ': ' + e(f.legenda) : ''}">
           <img src="${e(f.url)}" alt="${e(f.legenda || '')}" loading="lazy">
+          ${f.legenda ? `<span class="galeria-legenda">${e(f.legenda)}</span>` : ''}
         </button>`).join('')}</div>`
         : '<section class="vazio"><p>Ainda não há fotos nesta pasta.</p></section>'}`;
     this.el.querySelectorAll('[data-foto]').forEach(b => b.addEventListener('click', () => this.ampliar(fotos, Number(b.dataset.foto))));
