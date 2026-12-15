@@ -83,10 +83,14 @@ NAC.figurinosAdmin = {
           <button type="button" class="link" id="fig-voltar">← Todas as pastas</button>
           <h2>${e(p.nome)}</h2>
         </div>
-        <label class="botao" for="fig-arquivos">+ Adicionar fotos</label>
+        <div class="fig-botoes">
+          <button class="botao secundario" type="button" id="fig-camera">📷 Tirar foto</button>
+          <label class="botao" for="fig-arquivos">+ Adicionar fotos</label>
+        </div>
         <input id="fig-arquivos" type="file" accept="image/jpeg,image/png,image/webp" multiple class="sr-only">
+        <input id="fig-captura" type="file" accept="image/*" capture="environment" class="sr-only">
       </div>
-      <p class="dica" id="fig-progresso">JPG, PNG ou WEBP. Pode escolher várias de uma vez; as fotos são reduzidas automaticamente.</p>
+      <p class="dica" id="fig-progresso">"Tirar foto" usa a webcam do computador ou a câmera do celular. Em "Adicionar fotos": JPG, PNG ou WEBP, várias de uma vez. As fotos são reduzidas automaticamente.</p>
       ${fotos.length ? `<div class="galeria adm-galeria">${fotos.map(f => `
         <figure class="galeria-foto">
           <img src="${e(f.url)}" alt="" loading="lazy">
@@ -106,6 +110,112 @@ NAC.figurinosAdmin = {
     const { error } = await NAC.db.storage.from('figurinos').upload(caminho, blob, { contentType: 'image/jpeg' });
     if (error) throw error;
     return { caminho, url: NAC.db.storage.from('figurinos').getPublicUrl(caminho).data.publicUrl };
+  },
+
+  /* Envia uma lista de arquivos para a pasta aberta e recarrega o painel */
+  async enviarLista(dono, el, lista, recarregar) {
+    if (!lista.length) return;
+    const prog = el.querySelector('#fig-progresso');
+    let ok = 0; const falhas = [];
+    for (const [i, arq] of lista.entries()) {
+      prog.textContent = `Enviando foto ${i + 1} de ${lista.length}…`;
+      try { await this.salvarFoto(dono, arq); ok++; }
+      catch (err) { falhas.push(`${arq.name || 'foto'} (${err.message || err})`); }
+    }
+    recarregar(ok ? `${ok} foto${ok === 1 ? ' enviada' : 's enviadas'}.` : '', falhas.length ? 'Não foi possível enviar: ' + falhas.join('; ') : '');
+  },
+
+  async salvarFoto(dono, arq) {
+    const { caminho, url } = await this.enviar(arq);
+    const { error } = await NAC.db.from('acervo_fotos').insert({ pasta_id: dono.pastaFig, caminho, url });
+    if (error) { NAC.db.storage.from('figurinos').remove([caminho]); throw error; }
+  },
+
+  /* Janela com a câmera ao vivo: capturar → conferir → enviar; pode tirar várias seguidas */
+  abrirCamera(dono, recarregar, captura) {
+    const dlg = document.createElement('dialog');
+    dlg.className = 'popup popup-camera';
+    dlg.setAttribute('aria-label', 'Tirar foto');
+    dlg.innerHTML = `
+      <button type="button" class="popup-fechar" aria-label="Fechar">×</button>
+      <div class="camera-corpo">
+        <h2>Tirar foto</h2>
+        <div class="camera-quadro">
+          <video playsinline muted autoplay></video>
+          <img alt="Foto tirada" hidden>
+        </div>
+        <p class="camera-status" role="status">Abrindo a câmera…</p>
+        <div class="camera-acoes">
+          <button type="button" class="botao" data-c="capturar" disabled>📷 Capturar</button>
+          <button type="button" class="botao secundario" data-c="trocar" hidden>🔄 Trocar câmera</button>
+          <button type="button" class="botao" data-c="enviar" hidden>Enviar foto</button>
+          <button type="button" class="botao secundario" data-c="refazer" hidden>Tirar de novo</button>
+          <button type="button" class="botao secundario" data-c="fechar">Concluir</button>
+        </div>
+      </div>`;
+    document.body.appendChild(dlg);
+    const video = dlg.querySelector('video'), img = dlg.querySelector('img'), status = dlg.querySelector('.camera-status');
+    const btn = n => dlg.querySelector(`[data-c="${n}"]`);
+    let stream = null, frente = false, blob = null, enviadas = 0, enviando = false;
+
+    const parar = () => { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; };
+    const modo = (conferir) => {
+      video.hidden = conferir; img.hidden = !conferir;
+      btn('capturar').hidden = conferir; btn('enviar').hidden = !conferir; btn('refazer').hidden = !conferir;
+      btn('trocar').hidden = conferir || !dlg.dataset.variasCameras;
+    };
+    const ligarCamera = async () => {
+      parar(); btn('capturar').disabled = true; status.textContent = 'Abrindo a câmera…';
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: frente ? 'user' : 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+        video.srcObject = stream; await video.play().catch(() => {});
+        video.classList.toggle('espelhado', frente);
+        const cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+        if (cams.length > 1) dlg.dataset.variasCameras = '1';
+        modo(false); btn('capturar').disabled = false;
+        status.textContent = enviadas ? `${enviadas} foto${enviadas === 1 ? ' enviada' : 's enviadas'}. Pode tirar outra.` : 'Enquadre o figurino e toque em "Capturar".';
+      } catch (err) {
+        parar();
+        const negado = err && (err.name === 'NotAllowedError' || err.name === 'SecurityError');
+        status.textContent = negado ? 'O acesso à câmera foi bloqueado. Libere a câmera nas permissões do navegador (ícone ao lado do endereço) e tente de novo.'
+          : 'Não foi possível abrir a câmera (' + ((err && err.message) || err) + ').';
+        if (captura && !negado && /Android|iPhone|iPad/i.test(navigator.userAgent)) { fechar(false); captura.click(); }
+      }
+    };
+    const fechar = (atualizar = true) => {
+      parar(); if (dlg.open) dlg.close(); dlg.remove();
+      if (atualizar && enviadas) recarregar(`${enviadas} foto${enviadas === 1 ? ' enviada' : 's enviadas'}.`);
+    };
+
+    btn('capturar').addEventListener('click', () => {
+      if (!video.videoWidth) return;
+      const c = Object.assign(document.createElement('canvas'), { width: video.videoWidth, height: video.videoHeight });
+      const ctx = c.getContext('2d');
+      if (frente) { ctx.translate(c.width, 0); ctx.scale(-1, 1); }   // a câmera frontal aparece espelhada; a foto sai igual ao que se viu
+      ctx.drawImage(video, 0, 0);
+      c.toBlob(b => {
+        blob = b; if (img.src) URL.revokeObjectURL(img.src);
+        img.src = URL.createObjectURL(b); modo(true);
+        status.textContent = 'Ficou boa? Toque em "Enviar foto" ou tire de novo.';
+      }, 'image/jpeg', 0.92);
+    });
+    btn('refazer').addEventListener('click', () => { blob = null; modo(false); status.textContent = 'Enquadre o figurino e toque em "Capturar".'; });
+    btn('trocar').addEventListener('click', () => { frente = !frente; ligarCamera(); });
+    btn('enviar').addEventListener('click', async () => {
+      if (!blob || enviando) return;
+      enviando = true; btn('enviar').disabled = btn('refazer').disabled = true; status.textContent = 'Enviando…';
+      try {
+        await this.salvarFoto(dono, blob);
+        enviadas++; blob = null; modo(false);
+        status.textContent = `${enviadas} foto${enviadas === 1 ? ' enviada' : 's enviadas'}. Pode tirar outra ou tocar em "Concluir".`;
+      } catch (err) { status.textContent = 'Não foi possível enviar: ' + (err.message || err); }
+      enviando = false; btn('enviar').disabled = btn('refazer').disabled = false;
+    });
+    btn('fechar').addEventListener('click', () => fechar());
+    dlg.querySelector('.popup-fechar').addEventListener('click', () => fechar());
+    dlg.addEventListener('cancel', (ev) => { ev.preventDefault(); fechar(); });
+    dlg.showModal();
+    ligarCamera();
   },
 
   ligar(dono, el) {
@@ -165,20 +275,14 @@ NAC.figurinosAdmin = {
     const voltar = el.querySelector('#fig-voltar');
     if (voltar) voltar.addEventListener('click', () => { dono.pastaFig = null; dono.renderPainel(); });
     const arquivos = el.querySelector('#fig-arquivos');
-    if (arquivos) arquivos.addEventListener('change', async () => {
-      const lista = [...arquivos.files]; if (!lista.length) return;
-      const prog = el.querySelector('#fig-progresso');
-      let ok = 0; const falhas = [];
-      for (const [i, arq] of lista.entries()) {
-        prog.textContent = `Enviando foto ${i + 1} de ${lista.length}…`;
-        try {
-          const { caminho, url } = await this.enviar(arq);
-          const { error } = await NAC.db.from('acervo_fotos').insert({ pasta_id: dono.pastaFig, caminho, url });
-          if (error) { NAC.db.storage.from('figurinos').remove([caminho]); throw error; }
-          ok++;
-        } catch (err) { falhas.push(`${arq.name} (${err.message || err})`); }
-      }
-      recarregar(ok ? `${ok} foto${ok === 1 ? ' enviada' : 's enviadas'}.` : '', falhas.length ? 'Não foi possível enviar: ' + falhas.join('; ') : '');
+    if (arquivos) arquivos.addEventListener('change', () => this.enviarLista(dono, el, [...arquivos.files], recarregar));
+    // Tirar foto: câmera ao vivo (getUserMedia); sem ela, a câmera nativa do celular (input capture)
+    const captura = el.querySelector('#fig-captura');
+    if (captura) captura.addEventListener('change', () => this.enviarLista(dono, el, [...captura.files], recarregar));
+    const camera = el.querySelector('#fig-camera');
+    if (camera) camera.addEventListener('click', () => {
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.isSecureContext) this.abrirCamera(dono, recarregar, captura);
+      else captura.click();
     });
     el.querySelectorAll('[data-fig-foto]').forEach(b => b.addEventListener('click', async () => {
       if (!b.classList.contains('confirmar')) {
