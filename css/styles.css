@@ -607,3 +607,15 @@ a.turma-botao .linha { display: block; }
 .vaga-tel { font-size: 16px; font-weight: 900; color: var(--azul); text-decoration: none; }
 .adm-item-info .vaga-turma { font-size: 15px; color: var(--marinho); font-weight: 700; }
 .selo.contatado { background: #E6F4EA; color: #1E6B34; }
+
+/* Acervo de figurinos: tirar foto com a câmera */
+.fig-botoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.popup-camera { width: min(720px, calc(100% - 24px)); }
+.camera-corpo { padding: 24px 20px 20px; display: flex; flex-direction: column; gap: 12px; border-top: 10px solid var(--amarelo); }
+.camera-corpo h2 { margin: 0; font-size: 22px; }
+.camera-quadro { background: #111; border-radius: 14px; overflow: hidden; display: flex; justify-content: center; align-items: center; min-height: 200px; }
+.camera-quadro video, .camera-quadro img { display: block; max-width: 100%; max-height: calc(100vh - 260px); object-fit: contain; }
+.camera-quadro video.espelhado { transform: scaleX(-1); }
+.camera-status { margin: 0; font-size: 15px; color: var(--texto-suave); }
+.camera-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.camera-acoes [hidden], .camera-quadro [hidden] { display: none; }
